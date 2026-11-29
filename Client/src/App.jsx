@@ -13,6 +13,8 @@ import TicketsPage from './components/TicketsPage'
 import AllSpeakersPage from './components/AllSpeakersPage'
 import MyTicketsPage from './components/MyTicketsPage'
 import AdminDashboard from './components/admin/AdminDashboard'
+import TeamPage from './components/TeamPage'
+import TeamAdmin from './components/admin/TeamAdmin'
 import BackgroundCircles from './components/BackgroundCircles'
 import { AuthProvider } from './context/AuthContext'
 
@@ -26,7 +28,11 @@ const MainPage = ({ loading, onRegisterClick }) => (
 )
 
 const AppContent = () => {
-  const [loading, setLoading] = useState(true)
+  // Intro animation plays on the other pages only, not on /team or /admin
+  const [loading, setLoading] = useState(() => {
+    const p = window.location.pathname
+    return !(p.startsWith('/team') || p.startsWith('/admin'))
+  })
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -76,7 +82,9 @@ const AppContent = () => {
           <Route path="/tickets" element={<TicketsPage />} />
           <Route path="/speakers" element={<AllSpeakersPage />} />
           <Route path="/my-tickets" element={<MyTicketsPage />} />
+          <Route path="/team" element={<TeamPage />} />
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/team" element={<TeamAdmin />} />
         </Routes>
       </div>
 
