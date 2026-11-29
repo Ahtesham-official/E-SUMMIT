@@ -127,6 +127,8 @@ function isDomainAllowed(domain) {
 // ── Allowed origins for CORS ──────────────────────────────────────────────────
 const defaultAllowedOrigins = [
   'https://e-summit-seven.vercel.app',
+  'https://tcetesummit27.in',
+  'https://www.tcetesummit27.in',
   'http://localhost:5173',
   'http://localhost:3000',
 ];
