@@ -16,8 +16,11 @@ const PORT = process.env.PORT || 5000;
 const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
 
 // ── KonfHub config (never exposed to frontend) ────────────────────────────────
+const KONFHUB_API_BASE_URL = (process.env.KONFHUB_API_BASE_URL || 'https://api.konfhub.com').replace(/\/$/, '');
 const KONFHUB_API_KEY = process.env.KONFHUB_API_KEY;
 const KONFHUB_EVENT_ID = process.env.KONFHUB_EVENT_ID;
+const KONFHUB_DEFAULT_WIDGET_URL =
+  process.env.KONFHUB_DEFAULT_WIDGET_URL || 'https://konfhub.com/widget/id/38580027-52e6-43dc-b984-7b86d3a7b56c';
 const RAW_TCET_TICKET_ID = process.env.KONFHUB_TCET_TICKET_ID || '122834|1;';
 
 /**
@@ -197,7 +200,7 @@ function isTCETEmail(email) {
 // ── Helper: check existing KonfHub registration ───────────────────────────────
 async function checkExistingKonfHubRegistration(email, ticketNumericId = KONFHUB_TCET_TICKET_ID) {
   try {
-    const url = `https://api.konfhub.com/event/capture/v2/validate?event_id=${encodeURIComponent(KONFHUB_EVENT_ID)}&ticket_id=${encodeURIComponent(ticketNumericId)}&email=${encodeURIComponent(email)}`;
+    const url = `${KONFHUB_API_BASE_URL}/event/capture/v2/validate?event_id=${encodeURIComponent(KONFHUB_EVENT_ID)}&ticket_id=${encodeURIComponent(ticketNumericId)}&email=${encodeURIComponent(email)}`;
     const res = await fetch(url, {
       method: 'GET',
       headers: {
@@ -406,7 +409,7 @@ async function captureKonfHubTicket(name, email, ticketNumericId) {
     }
   };
 
-  const res = await fetch('https://api.konfhub.com/event/capture/v2', {
+  const res = await fetch(`${KONFHUB_API_BASE_URL}/event/capture/v2`, {
     method: 'POST',
     headers: {
       'x-api-key': KONFHUB_API_KEY,
@@ -987,7 +990,7 @@ app.post('/api/orders', async (req, res) => {
 
       // If KonfHub rejects capture because this pass requires online payment gateway checkout:
       if (ticketConfig.price > 0) {
-        const baseWidget = ticketConfig.konfhubWidgetUrl || 'https://konfhub.com/widget/id/38580027-52e6-43dc-b984-7b86d3a7b56c';
+        const baseWidget = ticketConfig.konfhubWidgetUrl || KONFHUB_DEFAULT_WIDGET_URL;
         const separator = baseWidget.includes('?') ? '&' : '?';
         const checkoutUrl = `${baseWidget}${separator}email=${encodeURIComponent(email)}&name=${encodeURIComponent(name)}`;
         return res.status(200).json({
