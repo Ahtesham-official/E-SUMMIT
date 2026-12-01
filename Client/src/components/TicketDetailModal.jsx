@@ -102,37 +102,28 @@ const TicketDetailModal = ({
           </div>
         </div>
 
-        {/* Scrollable Body / Checkout Redirect */}
+        {/* Scrollable Body / Embedded Widget */}
         {checkoutUrl ? (
-          <div className="p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-5 bg-white">
-            <div className="w-16 h-16 bg-emerald-50 border border-emerald-200 rounded-full flex items-center justify-center">
-              <ShieldCheck className="w-9 h-9 text-emerald-600" />
-            </div>
-            <div className="space-y-1.5 max-w-md">
-              <h3 className="text-2xl font-bold text-[#0E2044] timesNewRoman">
-                Complete Your Payment on KonfHub
-              </h3>
-              <p className="text-xs sm:text-sm text-gray-600">
-                Click below to open the secure KonfHub checkout page for <strong>{ticket.name}</strong> in a new tab.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm pt-2">
-              <a
-                href={checkoutUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 redBg text-white px-6 py-3 rounded-xl text-xs font-bold hover:opacity-95 transition-opacity flex items-center justify-center gap-2 shadow-lg"
-              >
-                <span>Open KonfHub Checkout</span>
-                <ExternalLink className="w-4 h-4" />
-              </a>
+          <div className="flex-1 w-full h-full flex flex-col relative bg-white">
+            <div className="p-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between text-xs px-6">
+              <span className="text-gray-600 flex items-center gap-1.5 font-medium">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                Complete payment directly below to secure your <strong>{ticket.name}</strong>
+              </span>
               <button
                 onClick={onClearCheckoutUrl}
-                className="px-5 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition-colors"
+                className="text-gray-500 hover:text-gray-900 underline text-[11px]"
               >
-                Back
+                Back to ticket details
               </button>
             </div>
+            <iframe
+              src={checkoutUrl}
+              id="konfhub-widget"
+              title={`Register for ${ticket.name}`}
+              className="w-full flex-1 border-0"
+              allow="payment"
+            />
           </div>
         ) : (
           <div className="p-6 sm:p-8 overflow-y-auto space-y-6">

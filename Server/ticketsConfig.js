@@ -2,9 +2,9 @@ const DEFAULT_WIDGET_URL =
   process.env.KONFHUB_DEFAULT_WIDGET_URL ||
   "https://konfhub.com/widget/id/38580027-52e6-43dc-b984-7b86d3a7b56c";
 
-const resolveWidgetUrl = (envValue) => {
+const resolveWidgetUrl = (envValue, fallbackUrl) => {
   const trimmed = typeof envValue === "string" ? envValue.trim() : "";
-  return trimmed || DEFAULT_WIDGET_URL;
+  return trimmed || fallbackUrl || DEFAULT_WIDGET_URL;
 };
 
 const tickets = [
@@ -39,7 +39,10 @@ const tickets = [
     originalPrice: 799,
     currency: "INR",
     konfhubTicketId: process.env.KONFHUB_DELEGATE_STUDENT_TICKET_ID || "128723|1;",
-    konfhubWidgetUrl: resolveWidgetUrl(process.env.KONFHUB_DELEGATE_STUDENT_WIDGET_URL),
+    konfhubWidgetUrl: resolveWidgetUrl(
+      process.env.KONFHUB_DELEGATE_STUDENT_WIDGET_URL,
+      "https://konfhub.com/widget/id/48555afa-a13f-474f-922e-ca8f44cc41d2"
+    ),
     requiresStudentVerification: true,
     tag: "Student Discounted",
     shortDescription: "Subsidized 2-day conference pass for verified college students.",
@@ -65,7 +68,10 @@ const tickets = [
     originalPrice: 1299,
     currency: "INR",
     konfhubTicketId: process.env.KONFHUB_FOUNDER_STUDENT_TICKET_ID || "128724|1;",
-    konfhubWidgetUrl: resolveWidgetUrl(process.env.KONFHUB_FOUNDER_STUDENT_WIDGET_URL),
+    konfhubWidgetUrl: resolveWidgetUrl(
+      process.env.KONFHUB_FOUNDER_STUDENT_WIDGET_URL,
+      "https://konfhub.com/widget/id/fcece28c-fd9a-4463-8bdb-92cc9794ac1b"
+    ),
     requiresStudentVerification: true,
     tag: "Popular • Student",
     shortDescription: "Student founder access to roundtables, investors & operators.",
@@ -90,7 +96,10 @@ const tickets = [
     price: 799,
     currency: "INR",
     konfhubTicketId: process.env.KONFHUB_DELEGATE_TICKET_ID || "124537|1;",
-    konfhubWidgetUrl: resolveWidgetUrl(process.env.KONFHUB_DELEGATE_WIDGET_URL),
+    konfhubWidgetUrl: resolveWidgetUrl(
+      process.env.KONFHUB_DELEGATE_WIDGET_URL,
+      "https://konfhub.com/widget/id/6b731067-4aae-4b83-9d8d-2309123eeee3"
+    ),
     requiresStudentVerification: false,
     tag: "Professional",
     shortDescription: "Comprehensive conference access for professionals & builders.",
@@ -115,7 +124,10 @@ const tickets = [
     price: 1299,
     currency: "INR",
     konfhubTicketId: process.env.KONFHUB_FOUNDER_TICKET_ID || "122833|1;",
-    konfhubWidgetUrl: resolveWidgetUrl(process.env.KONFHUB_FOUNDER_WIDGET_URL),
+    konfhubWidgetUrl: resolveWidgetUrl(
+      process.env.KONFHUB_FOUNDER_WIDGET_URL,
+      "https://konfhub.com/widget/id/c364d3d5-2830-4b96-b725-4596c1371264"
+    ),
     requiresStudentVerification: false,
     tag: "Founder Special",
     shortDescription: "Curated networking with top founders, angels & operators.",
@@ -141,7 +153,10 @@ const tickets = [
     originalPrice: 2499,
     currency: "INR",
     konfhubTicketId: process.env.KONFHUB_INNER_CIRCLE_STUDENT_TICKET_ID || "128725|1;",
-    konfhubWidgetUrl: resolveWidgetUrl(process.env.KONFHUB_INNER_CIRCLE_STUDENT_WIDGET_URL),
+    konfhubWidgetUrl: resolveWidgetUrl(
+      process.env.KONFHUB_INNER_CIRCLE_STUDENT_WIDGET_URL,
+      "https://konfhub.com/widget/id/e9f375e3-31e2-4af2-b9a4-e5adf8efc6a4"
+    ),
     requiresStudentVerification: true,
     tag: "All-Access • Student",
     shortDescription: "All-access student pass with speaker lounge & executive mixers.",
@@ -166,7 +181,10 @@ const tickets = [
     price: 2499,
     currency: "INR",
     konfhubTicketId: process.env.KONFHUB_INNER_CIRCLE_TICKET_ID || "124538|1;",
-    konfhubWidgetUrl: resolveWidgetUrl(process.env.KONFHUB_INNER_CIRCLE_WIDGET_URL),
+    konfhubWidgetUrl: resolveWidgetUrl(
+      process.env.KONFHUB_INNER_CIRCLE_WIDGET_URL,
+      "https://konfhub.com/widget/id/04ed7457-78e2-44aa-84c1-bc35adfd012a"
+    ),
     requiresStudentVerification: false,
     tag: "All-Access",
     shortDescription: "All-access pass with speaker lounge & curated dinners.",
@@ -191,7 +209,10 @@ const tickets = [
     price: 4999,
     currency: "INR",
     konfhubTicketId: process.env.KONFHUB_VIP_TICKET_ID || "124542|1;",
-    konfhubWidgetUrl: resolveWidgetUrl(process.env.KONFHUB_VIP_WIDGET_URL),
+    konfhubWidgetUrl: resolveWidgetUrl(
+      process.env.KONFHUB_VIP_WIDGET_URL,
+      "https://konfhub.com/widget/id/0a0392c4-d86a-42f9-82cd-989e3c96b726"
+    ),
     requiresStudentVerification: false,
     tag: "VIP Executive",
     shortDescription: "VIP seating, exclusive lounge, valet & private banquet.",
@@ -216,7 +237,10 @@ const tickets = [
     price: 5999,
     currency: "INR",
     konfhubTicketId: process.env.KONFHUB_EXHIBITOR_TICKET_ID || "122832|1;",
-    konfhubWidgetUrl: resolveWidgetUrl(process.env.KONFHUB_EXHIBITOR_WIDGET_URL),
+    konfhubWidgetUrl: resolveWidgetUrl(
+      process.env.KONFHUB_EXHIBITOR_WIDGET_URL,
+      "https://konfhub.com/widget/id/07434fa6-f817-4c79-b010-6894ff955165"
+    ),
     requiresStudentVerification: false,
     tag: "Exhibitor Booth",
     shortDescription: "Prime exhibitor booth space, power & branding across 2 days.",
@@ -241,7 +265,10 @@ const tickets = [
     price: 14999,
     currency: "INR",
     konfhubTicketId: process.env.KONFHUB_OPEN_STAGE_TICKET_ID || "128726|1;",
-    konfhubWidgetUrl: resolveWidgetUrl(process.env.KONFHUB_OPEN_STAGE_WIDGET_URL),
+    konfhubWidgetUrl: resolveWidgetUrl(
+      process.env.KONFHUB_OPEN_STAGE_WIDGET_URL,
+      "https://konfhub.com/widget/id/d4483c63-c82f-4ff9-b98a-77cf9808f460"
+    ),
     requiresStudentVerification: false,
     tag: "Stage Pitch • Pro",
     shortDescription: "Flagship live main-stage pitching slot for startups & ventures.",
