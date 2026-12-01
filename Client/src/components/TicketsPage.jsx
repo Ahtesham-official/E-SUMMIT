@@ -185,8 +185,7 @@ const TicketsPage = () => {
 
   const handleVerificationSuccess = (record) => {
     setStudentEligibility(record);
-    // Refresh tickets
-    loadTicketsAndEligibility();
+    retryEligibility();
   };
 
   // Filter tickets by category tab
@@ -196,7 +195,7 @@ const TicketsPage = () => {
       return t.requiresStudentVerification || t.eligibility.tcetOnly;
     }
     if (selectedCategory === 'pitch') {
-      return t.slug.includes('open-stage') || t.slug.includes('showcase');
+      return t.slug.includes('open-stage') || t.slug.includes('exhibitor');
     }
     if (selectedCategory === 'pro') {
       return !t.requiresStudentVerification && !t.eligibility.tcetOnly;
