@@ -241,7 +241,7 @@ async function analyzeStudentIdWithGroq(idCardBase64, expectedCollege, expectedI
   // Extract just the base64 portion for size validation
   const base64Data = imageUrl.split(',')[1] || imageUrl;
   const estimatedSizeBytes = Math.ceil(base64Data.length * 3 / 4);
-  
+
   // Groq has a ~20MB payload limit; if image is too large, resize note
   if (estimatedSizeBytes > 15 * 1024 * 1024) {
     return {
@@ -290,7 +290,7 @@ Respond strictly in valid JSON format only. No markdown, no code fences, no expl
             { type: 'text', text: prompt },
             {
               type: 'image_url',
-              image_url: { 
+              image_url: {
                 url: imageUrl,
                 detail: 'high'
               }
