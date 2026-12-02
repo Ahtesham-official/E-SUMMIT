@@ -4,10 +4,10 @@ import { Link } from 'react-router-dom';
 const Speakers = () => {
   // Show a featured subset (e.g. 4 prominent speakers) on the home page UI
   const featuredSpeakers = [
-    { name: 'DR. ANANYA SHARMA', title: 'Founder & CEO', company: 'TechVenture Labs' },
-    { name: 'VIKRAM RATHORE', title: 'Managing Partner', company: 'Apex Capital VC' },
-    { name: 'MEERA ADANI', title: 'Chief Innovation Officer', company: 'FutureGrid Systems' },
-    { name: 'ROHAN MEHTA', title: 'Co-Founder', company: 'HyperGrowth Media' },
+    { name: 'TBA', title: 'TBA', company: 'TBA' },
+    { name: 'TBA', title: 'TBA', company: 'TBA' },
+    { name: 'TBA', title: 'TBA', company: 'TBA' },
+    { name: 'TBA', title: 'TBA', company: 'TBA' },
   ];
 
   return (
