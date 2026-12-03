@@ -4,6 +4,9 @@ import cors from 'cors';
 import { createClerkClient, verifyToken } from '@clerk/backend';
 import fetch from 'node-fetch';
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { tickets } from './ticketsConfig.js';
 import { createClient } from 'redis';
 import rateLimit from 'express-rate-limit';
@@ -181,8 +184,11 @@ function cacheMiddleware(keyBuilder, ttlSeconds = 60) {
 const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
 
 // ── KonfHub config (never exposed to frontend) ────────────────────────────────
+const KONFHUB_API_BASE_URL = (process.env.KONFHUB_API_BASE_URL || 'https://api.konfhub.com').replace(/\/$/, '');
 const KONFHUB_API_KEY = process.env.KONFHUB_API_KEY;
 const KONFHUB_EVENT_ID = process.env.KONFHUB_EVENT_ID;
+const KONFHUB_DEFAULT_WIDGET_URL =
+  process.env.KONFHUB_DEFAULT_WIDGET_URL || 'https://konfhub.com/widget/id/38580027-52e6-43dc-b984-7b86d3a7b56c';
 const RAW_TCET_TICKET_ID = process.env.KONFHUB_TCET_TICKET_ID || '122834|1;';
 
 /**
@@ -295,6 +301,8 @@ function isDomainAllowed(domain) {
 // ── Allowed origins for CORS ──────────────────────────────────────────────────
 const defaultAllowedOrigins = [
   'https://e-summit-seven.vercel.app',
+  'https://tcetesummit27.in',
+  'https://www.tcetesummit27.in',
   'http://localhost:5173',
   'http://localhost:3000',
 ];
@@ -360,7 +368,7 @@ function isTCETEmail(email) {
 // ── Helper: check existing KonfHub registration ───────────────────────────────
 async function checkExistingKonfHubRegistration(email, ticketNumericId = KONFHUB_TCET_TICKET_ID) {
   try {
-    const url = `https://api.konfhub.com/event/capture/v2/validate?event_id=${encodeURIComponent(KONFHUB_EVENT_ID)}&ticket_id=${encodeURIComponent(ticketNumericId)}&email=${encodeURIComponent(email)}`;
+    const url = `${KONFHUB_API_BASE_URL}/event/capture/v2/validate?event_id=${encodeURIComponent(KONFHUB_EVENT_ID)}&ticket_id=${encodeURIComponent(ticketNumericId)}&email=${encodeURIComponent(email)}`;
     const res = await fetch(url, {
       method: 'GET',
       headers: {
@@ -401,7 +409,7 @@ async function analyzeStudentIdWithGroq(idCardBase64, expectedCollege, expectedI
   // Extract just the base64 portion for size validation
   const base64Data = imageUrl.split(',')[1] || imageUrl;
   const estimatedSizeBytes = Math.ceil(base64Data.length * 3 / 4);
-  
+
   // Groq has a ~20MB payload limit; if image is too large, resize note
   if (estimatedSizeBytes > 15 * 1024 * 1024) {
     return {
@@ -450,7 +458,7 @@ Respond strictly in valid JSON format only. No markdown, no code fences, no expl
             { type: 'text', text: prompt },
             {
               type: 'image_url',
-              image_url: { 
+              image_url: {
                 url: imageUrl,
                 detail: 'high'
               }
@@ -569,7 +577,7 @@ async function captureKonfHubTicket(name, email, ticketNumericId) {
     }
   };
 
-  const res = await fetch('https://api.konfhub.com/event/capture/v2', {
+  const res = await fetch(`${KONFHUB_API_BASE_URL}/event/capture/v2`, {
     method: 'POST',
     headers: {
       'x-api-key': KONFHUB_API_KEY,
@@ -1179,7 +1187,7 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
 
       // If KonfHub rejects capture because this pass requires online payment gateway checkout:
       if (ticketConfig.price > 0) {
-        const baseWidget = ticketConfig.konfhubWidgetUrl || 'https://konfhub.com/widget/id/38580027-52e6-43dc-b984-7b86d3a7b56c';
+        const baseWidget = ticketConfig.konfhubWidgetUrl || KONFHUB_DEFAULT_WIDGET_URL;
         const separator = baseWidget.includes('?') ? '&' : '?';
         const checkoutUrl = `${baseWidget}${separator}email=${encodeURIComponent(email)}&name=${encodeURIComponent(name)}`;
         return res.status(200).json({
@@ -1328,6 +1336,70 @@ app.post('/api/registrations', orderLimiter, async (req, res) => {
   } catch (err) {
     console.error('[/api/registrations] Unexpected error:', err);
     return res.status(500).json({ success: false, message: 'Internal server error.' });
+  }
+});
+
+// ── Team (C-Suite / D-Suite / Core) ───────────────────────────────────────────
+// Persisted to Server/data/team.json. NOTE: on hosts with an ephemeral disk
+// (Render free, etc.) this resets on redeploy; swap for a DB when available.
+const TEAM_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'team.json');
+const TEAM_TIERS = ['c', 'd', 'core'];
+
+// File shape: { members: [...], layout: 'cards' | 'lineup' }. (Older files were a bare array.)
+function readTeamFile() {
+  try {
+    const d = JSON.parse(fs.readFileSync(TEAM_FILE, 'utf8'));
+    if (Array.isArray(d)) return { members: d, layout: 'cards' };
+    return { members: Array.isArray(d.members) ? d.members : [], layout: d.layout === 'lineup' ? 'lineup' : 'cards' };
+  } catch { return { members: [], layout: 'cards' }; }
+}
+let teamStore = readTeamFile();
+
+function sanitizeMember(m) {
+  const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const tier = TEAM_TIERS.includes(m?.tier) ? m.tier : null;
+  const name = str(m?.name, 80);
+  if (!tier || !name) return null;
+  const img = (v, max) =>
+    typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v) && v.length < max ? v : '';
+  const photo = img(m.photo, 400_000);
+  const body = img(m.body, 1_200_000); // full-body cut-out for the lineup layout
+  return {
+    id: str(m.id, 64) || crypto.randomUUID(),
+    tier,
+    name,
+    role: str(m.role, 60),
+    email: str(m.email, 120),
+    phone: str(m.phone, 30),
+    photo,
+    body,
+  };
+}
+
+// GET /api/team - public
+app.get('/api/team', (_req, res) => {
+  res.json({ success: true, members: teamStore.members, layout: teamStore.layout });
+});
+
+// PUT /api/admin/team - replace the whole list (admin only)
+app.put('/api/admin/team', requireAdminAuth, (req, res) => {
+  try {
+    const incoming = req.body?.members;
+    if (!Array.isArray(incoming) || incoming.length > 300) {
+      return res.status(400).json({ success: false, message: 'members must be an array (max 300).' });
+    }
+    const clean = incoming.map(sanitizeMember).filter(Boolean);
+    const layout = req.body?.layout === 'lineup' ? 'lineup' : req.body?.layout === 'cards' ? 'cards' : teamStore.layout;
+    teamStore = { members: clean, layout };
+    try {
+      fs.mkdirSync(path.dirname(TEAM_FILE), { recursive: true });
+      fs.writeFileSync(TEAM_FILE, JSON.stringify(teamStore));
+    } catch (e) {
+      console.warn('[team] could not persist to disk:', e.message);
+    }
+    return res.json({ success: true, count: clean.length, layout });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Failed to save team: ' + err.message });
   }
 });
 

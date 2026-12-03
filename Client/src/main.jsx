@@ -13,6 +13,7 @@ createRoot(document.getElementById('root')).render(
       publishableKey={PUBLISHABLE_KEY}
       clerkJSUrl="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@latest/dist/clerk.browser.js"
       afterSignOutUrl="/"
+      allowedRedirectOrigins={['https://tcetesummit27.in', 'https://www.tcetesummit27.in']}
     >
       <BrowserRouter>
         <App />

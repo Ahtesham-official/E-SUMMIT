@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { apiService } from '../services/api';
 import {
   CheckCircle2, ShieldCheck, Ticket, AlertCircle, X,
   LogIn, Sparkles, ArrowRight, Loader2, ExternalLink
 } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const KONFHUB_WIDGET_URL =
+  import.meta.env.VITE_KONFHUB_WIDGET_URL || 'https://konfhub.com/widget/id/38580027-52e6-43dc-b984-7b86d3a7b56c';
 
 const RegistrationModal = ({ isOpen, onClose }) => {
   const {
@@ -39,19 +41,7 @@ const RegistrationModal = ({ isOpen, onClose }) => {
       const token = await getClerkToken();
       if (!token) throw new Error('Could not get auth token. Please sign in again.');
 
-      const res = await fetch(`${API_BASE}/registrations`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || `Server error ${res.status}`);
-      }
+      const { data } = await apiService.registerForEvent(token);
 
       setResultData(data);
 
@@ -241,7 +231,7 @@ const RegistrationModal = ({ isOpen, onClose }) => {
               ) : (
                 <div className="rounded-xl overflow-hidden border border-gray-200 shadow-sm">
                   <iframe
-                    src="https://konfhub.com/widget/id/38580027-52e6-43dc-b984-7b86d3a7b56c"
+                    src={KONFHUB_WIDGET_URL}
                     id="konfhub-widget"
                     title="Register for TCET's E-SUMMIT '27"
                     width="100%"

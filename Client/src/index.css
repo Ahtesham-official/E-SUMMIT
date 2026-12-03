@@ -1,15 +1,14 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap');
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
 
 :root {
   --navy: #0E2044;
   --red: #C0202A;
-
   --black: #131014;
   --dark-gray: #363A4E;
   --gray: #5E606B;
   --light-gray: #C0C2CC;
-
   --white: #FDFDFE;
   --off-white: #F7F6F7;
   --light-blue: #E8E9F2;
@@ -46,6 +45,10 @@ body {
   font-family: Six-caps;
 }
 
+.font-display {
+  font-family: 'Barlow Condensed', sans-serif;
+}
+
 .timesNewRoman {
   font-family: 'Times New Roman', Times, serif;
 }
@@ -67,7 +70,6 @@ body {
   from {
     transform: rotate(0deg);
   }
-
   to {
     transform: rotate(360deg);
   }
@@ -77,20 +79,17 @@ body {
   from {
     transform: rotate(360deg);
   }
-
   to {
     transform: rotate(0deg);
   }
 }
 
 @keyframes pulseGlow {
-
   0%,
   100% {
     opacity: 0.35;
     transform: scale(1);
   }
-
   50% {
     opacity: 0.6;
     transform: scale(1.08);
@@ -98,12 +97,10 @@ body {
 }
 
 @keyframes floatSubtle {
-
   0%,
   100% {
     transform: translateY(0px) translateX(0px);
   }
-
   50% {
     transform: translateY(-15px) translateX(10px);
   }
@@ -125,6 +122,45 @@ body {
 
 .animate-float-subtle {
   animation: floatSubtle 9s ease-in-out infinite;
+}
+
+/* Mobile Hero Orbital Systems */
+@keyframes orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-orbit-slow {
+  animation: orbit-cw 28s linear infinite;
+}
+
+.animate-orbit-medium {
+  animation: orbit-ccw 19s linear infinite;
+}
+
+.animate-orbit-inner {
+  animation: orbit-cw 13s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-orbit-slow,
+  .animate-orbit-medium,
+  .animate-orbit-inner {
+    animation: none;
+  }
 }
 
 /* Mobile-only adjustments for Hero ribbon */

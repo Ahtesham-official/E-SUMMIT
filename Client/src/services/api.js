@@ -34,6 +34,11 @@ export const apiService = {
   // ── Health ───────────────────────────────────────────────────────────────
   getHealth: () => request('/health'),
 
+  // ── Team ─────────────────────────────────────────────────────────────────
+  getTeam: () => request('/team'),
+  saveTeam: (token, members, layout) =>
+    request('/admin/team', { method: 'PUT', token, body: JSON.stringify({ members, layout }) }),
+
   // ── Tickets Catalogue ───────────────────────────────────────────────────
   getTickets: (token) => request('/tickets', { method: 'GET', token }),
 

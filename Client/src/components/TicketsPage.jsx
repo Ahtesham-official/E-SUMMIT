@@ -185,8 +185,7 @@ const TicketsPage = () => {
 
   const handleVerificationSuccess = (record) => {
     setStudentEligibility(record);
-    // Refresh tickets
-    loadTicketsAndEligibility();
+    retryEligibility();
   };
 
   // Filter tickets by category tab
@@ -196,7 +195,7 @@ const TicketsPage = () => {
       return t.requiresStudentVerification || t.eligibility.tcetOnly;
     }
     if (selectedCategory === 'pitch') {
-      return t.slug.includes('open-stage') || t.slug.includes('showcase');
+      return t.slug.includes('open-stage') || t.slug.includes('exhibitor');
     }
     if (selectedCategory === 'pro') {
       return !t.requiresStudentVerification && !t.eligibility.tcetOnly;
@@ -276,11 +275,10 @@ const TicketsPage = () => {
                 <button
                   key={tab.id}
                   onClick={() => setSelectedCategory(tab.id)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                    selectedCategory === tab.id
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${selectedCategory === tab.id
                       ? 'navyBg text-white shadow-md'
                       : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'
-                  }`}
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -332,80 +330,78 @@ const TicketsPage = () => {
                   tabIndex={0}
                   role="button"
                   aria-label={`Select ${t.name}`}
-                  className={`group relative flex flex-col justify-between bg-[#FDFDFE] border rounded-3xl p-6 sm:p-7 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1.5 cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-[#C0202A] ${
-                    isTCETPass
+                  className={`group relative flex flex-col justify-between bg-[#FDFDFE] border rounded-3xl p-6 sm:p-7 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1.5 cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-[#C0202A] ${isTCETPass
                       ? 'border-emerald-300 ring-2 ring-emerald-500/20'
                       : t.tag?.includes('Popular')
-                      ? 'border-red-300 ring-2 ring-red-500/20'
-                      : 'border-gray-200'
-                  }`}
+                        ? 'border-red-300 ring-2 ring-red-500/20'
+                        : 'border-gray-200'
+                    }`}
                 >
-                    {/* Top Tag & Badge */}
-                    <div className="flex items-center justify-between mb-4">
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${
-                        isTCETPass
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : t.tag?.includes('Popular')
+                  {/* Top Tag & Badge */}
+                  <div className="flex items-center justify-between mb-4">
+                    <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${isTCETPass
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : t.tag?.includes('Popular')
                           ? 'bg-red-50 text-red-700 border-red-200'
                           : 'bg-gray-100 text-gray-700 border-gray-200'
                       }`}>
-                        {t.tag || 'Official Pass'}
-                      </span>
+                      {t.tag || 'Official Pass'}
+                    </span>
 
-                      {requiresVerification && (
-                        <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
-                          <Lock className="w-3 h-3" /> Student ID Req.
+                    {requiresVerification && (
+                      <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+                        <Lock className="w-3 h-3" /> Student ID Req.
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Name & Pricing */}
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-bold timesNewRoman text-[#0E2044] group-hover:text-[#C0202A] transition-colors leading-tight mb-2">
+                      {t.name}
+                    </h3>
+                    <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed mb-4">
+                      {t.shortDescription || t.description}
+                    </p>
+
+                    <div className="flex items-baseline gap-2 my-3 flex-wrap">
+                      {t.originalPrice && t.originalPrice > t.price && (
+                        <span className="text-sm sm:text-base font-semibold text-gray-400 line-through">
+                          ₹{t.originalPrice.toLocaleString('en-IN')}
+                        </span>
+                      )}
+                      <span className="text-3xl sm:text-4xl font-extrabold text-[#0E2044] tracking-tight">
+                        {t.price === 0 ? 'Free' : `₹${t.price.toLocaleString('en-IN')}`}
+                      </span>
+                      {t.price > 0 && (
+                        <span className="text-[11px] text-gray-500 font-medium">/ attendee</span>
+                      )}
+                      {t.originalPrice && t.originalPrice > t.price && (
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/90 px-1.5 py-0.5 rounded border border-emerald-300">
+                          {Math.round(((t.originalPrice - t.price) / t.originalPrice) * 100)}% OFF
                         </span>
                       )}
                     </div>
+                  </div>
 
-                    {/* Name & Pricing */}
-                    <div>
-                      <h3 className="text-xl sm:text-2xl font-bold timesNewRoman text-[#0E2044] group-hover:text-[#C0202A] transition-colors leading-tight mb-2">
-                        {t.name}
-                      </h3>
-                      <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed mb-4">
-                        {t.shortDescription || t.description}
-                      </p>
-
-                      <div className="flex items-baseline gap-2 my-3 flex-wrap">
-                        {t.originalPrice && t.originalPrice > t.price && (
-                          <span className="text-sm sm:text-base font-semibold text-gray-400 line-through">
-                            ₹{t.originalPrice.toLocaleString('en-IN')}
-                          </span>
-                        )}
-                        <span className="text-3xl sm:text-4xl font-extrabold text-[#0E2044] tracking-tight">
-                          {t.price === 0 ? 'Free' : `₹${t.price.toLocaleString('en-IN')}`}
-                        </span>
-                        {t.price > 0 && (
-                          <span className="text-[11px] text-gray-500 font-medium">/ attendee</span>
-                        )}
-                        {t.originalPrice && t.originalPrice > t.price && (
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/90 px-1.5 py-0.5 rounded border border-emerald-300">
-                            {Math.round(((t.originalPrice - t.price) / t.originalPrice) * 100)}% OFF
-                          </span>
-                        )}
+                  {/* Inclusions Snippet */}
+                  <div className="border-t border-gray-100 pt-4 mt-2 space-y-2">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">
+                      Highlighted Benefits
+                    </span>
+                    {t.inclusions && t.inclusions.slice(0, 3).map((inc, i) => (
+                      <div key={i} className="flex items-start gap-2 text-xs text-gray-700">
+                        <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                        <span className="line-clamp-1">{inc}</span>
                       </div>
-                    </div>
+                    ))}
+                  </div>
 
-                    {/* Inclusions Snippet */}
-                    <div className="border-t border-gray-100 pt-4 mt-2 space-y-2">
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">
-                        Highlighted Benefits
-                      </span>
-                      {t.inclusions && t.inclusions.slice(0, 3).map((inc, i) => (
-                        <div key={i} className="flex items-start gap-2 text-xs text-gray-700">
-                          <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                          <span className="line-clamp-1">{inc}</span>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* CTA Card Footer */}
-                    <div className="mt-6 pt-3 flex items-center justify-between text-xs font-bold text-[#C0202A] group-hover:translate-x-1 transition-transform">
-                      <span>View Inclusions &amp; Book</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </div>
+                  {/* CTA Card Footer */}
+                  <div className="mt-6 pt-3 flex items-center justify-between text-xs font-bold text-[#C0202A] group-hover:translate-x-1 transition-transform">
+                    <span>View Inclusions &amp; Book</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </div>
                 </div>
               );
             })}
