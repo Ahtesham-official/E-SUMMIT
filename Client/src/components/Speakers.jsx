@@ -1,56 +1,298 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, X } from 'lucide-react';
+
+const FEATURED_SPEAKERS = [
+  {
+    id: 1,
+    number: '01',
+    name: 'TBA',
+    subtitle: 'To Be Announced',
+    track: 'Keynote · Reveal Soon',
+    sessionHint: 'Opening Keynote on Deep-Tech & Venture Building',
+    featured: true,
+  },
+  {
+    id: 2,
+    number: '02',
+    name: 'TBA',
+    subtitle: 'To Be Announced',
+    track: 'Venture Capital · Reveal Soon',
+    sessionHint: 'Fireside Chat on Early-Stage Fundraising & Scale',
+    featured: true,
+  },
+  {
+    id: 3,
+    number: '03',
+    name: 'TBA',
+    subtitle: 'To Be Announced',
+    track: 'Product & AI · Reveal Soon',
+    sessionHint: 'Building Category-Defining AI Products from Campus',
+    featured: true,
+  },
+  {
+    id: 4,
+    number: '04',
+    name: 'TBA',
+    subtitle: 'To Be Announced',
+    track: 'Growth & Media · Reveal Soon',
+    sessionHint: 'Zero-to-One Distribution & Founder Storytelling',
+    featured: true,
+  },
+];
 
 const Speakers = () => {
-  // Show a featured subset (e.g. 4 prominent speakers) on the home page UI
-  const featuredSpeakers = [
-    { name: 'TBA', title: 'TBA', company: 'TBA' },
-    { name: 'TBA', title: 'TBA', company: 'TBA' },
-    { name: 'TBA', title: 'TBA', company: 'TBA' },
-    { name: 'TBA', title: 'TBA', company: 'TBA' },
-  ];
+  const [selectedSpeaker, setSelectedSpeaker] = useState(null);
+
+  useEffect(() => {
+    if (!selectedSpeaker) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedSpeaker(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedSpeaker]);
 
   return (
-    <section id="speakers" className="w-full bg-[#E8DDDC] flex flex-col justify-center px-6 sm:px-10 md:px-16 py-16 md:py-24">
+    <section
+      id="speakers"
+      aria-labelledby="our-speakers-heading"
+      className="relative z-10 w-full px-5 sm:px-10 md:px-16 py-16 md:py-24"
+    >
+      <style>{`
+        @keyframes esummitSpeakerFloatA {
+          0%, 100% { transform: translate3d(0, 0px, 0); }
+          50% { transform: translate3d(0, -10px, 0); }
+        }
+        @keyframes esummitSpeakerFloatB {
+          0%, 100% { transform: translate3d(0, 4px, 0); }
+          50% { transform: translate3d(0, -7px, 0); }
+        }
+        .esummit-float-odd {
+          animation: esummitSpeakerFloatA 4.6s ease-in-out infinite;
+          will-change: transform;
+        }
+        .esummit-float-even {
+          animation: esummitSpeakerFloatB 5.2s ease-in-out infinite;
+          will-change: transform;
+        }
+        .esummit-float-wrapper:hover .esummit-float-odd,
+        .esummit-float-wrapper:hover .esummit-float-even,
+        .esummit-float-wrapper:focus-within .esummit-float-odd,
+        .esummit-float-wrapper:focus-within .esummit-float-even {
+          animation-play-state: paused;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .esummit-float-odd,
+          .esummit-float-even {
+            animation: none;
+          }
+        }
+      `}</style>
+
       <div className="max-w-7xl mx-auto w-full">
-        <div className="flex justify-between items-end mb-8 md:mb-12">
-          <div>
-            <p className="text-xs sm:text-sm font-semibold tracking-widest text-gray-400 mb-2">03 / SPEAKERS</p>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#0E2044]">OUR SPEAKERS</h2>
+        {/* Section Header */}
+        <div className="mb-8 sm:mb-12">
+          <div className="flex items-center gap-3 mb-2">
+            <span className="inline-block w-6 sm:w-8 h-[2px] bg-[#C0202A]" aria-hidden="true" />
+            <span className="text-xs sm:text-sm font-semibold tracking-[0.22em] uppercase text-[#C0202A] tabular-nums">
+              03 / SPEAKERS
+            </span>
           </div>
-          <Link to="/speakers" className="text-red-600 font-bold text-xs sm:text-sm hover:underline whitespace-nowrap flex items-center gap-1">
-            VIEW ALL -&gt;
-          </Link>
+
+          <div className="flex items-end justify-between gap-4">
+            <h2
+              id="our-speakers-heading"
+              className="font-display font-extrabold text-4xl sm:text-5xl md:text-6xl tracking-tight uppercase text-[#0E2044] leading-none"
+            >
+              OUR SPEAKERS
+            </h2>
+
+            <Link
+              to="/speakers"
+              className="group inline-flex items-center gap-1.5 pb-1 border-b-2 border-[#C0202A] text-sm sm:text-base font-semibold text-[#0E2044] whitespace-nowrap shrink-0 transition-colors duration-200 hover:text-[#C0202A]"
+            >
+              <span>View all</span>
+              <ArrowRight
+                className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
-          {featuredSpeakers.map((speaker, index) => (
-            <div key={index} className="bg-white/80 border border-gray-100 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 group">
-              <div className="w-full h-48 sm:h-56 bg-gray-200 flex items-center justify-center relative overflow-hidden">
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gray-300 flex items-center justify-center text-gray-500 text-2xl md:text-3xl">
-                  👤
+        {/* Responsive Staggered Grid (2 cols mobile, 4 cols desktop) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7 items-start">
+          {FEATURED_SPEAKERS.map((speaker, index) => {
+            const isEvenColumn = index % 2 === 1;
+            const floatClass = isEvenColumn ? 'esummit-float-even' : 'esummit-float-odd';
+            const phaseDelay = `${-(index * 0.65).toFixed(2)}s`;
+
+            return (
+              <div
+                key={speaker.id}
+                className={`esummit-float-wrapper ${isEvenColumn ? 'mt-6 sm:mt-8 lg:mt-10' : ''}`}
+              >
+                <div className={floatClass} style={{ animationDelay: phaseDelay }}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSpeaker(speaker)}
+                    aria-label={`Speaker ${speaker.number}, ${speaker.name}, ${speaker.subtitle}`}
+                    className="group relative w-full text-left rounded-2xl overflow-hidden bg-[#0E2044] shadow-[0_14px_34px_-12px_rgba(14,32,68,0.22)] transition-all duration-300 ease-out hover:-translate-y-2.5 hover:scale-[1.015] hover:shadow-[0_26px_48px_-12px_rgba(14,32,68,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C0202A] focus-visible:ring-offset-4 focus-visible:ring-offset-[#E8DDDC] cursor-pointer"
+                  >
+                    {/* Portrait Silhouette Area */}
+                    <div className="relative aspect-[4/3.65] w-full overflow-hidden bg-gradient-to-b from-[#DFD0D2] via-[#C5BFC2] to-[#ACADB2]">
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/0 to-white/25 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                      />
+
+                      {/* Index Badge */}
+                      <span className="absolute top-3 left-3 sm:top-3.5 sm:left-3.5 z-10 inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[#C0202A] group-hover:bg-[#a61922] font-display font-bold text-sm sm:text-base tracking-wide tabular-nums text-white shadow-sm transition-colors duration-300">
+                        {speaker.number}
+                      </span>
+
+                      {/* Geometric Silhouette SVG */}
+                      <svg
+                        viewBox="0 0 200 185"
+                        fill="none"
+                        aria-hidden="true"
+                        className="w-full h-full transform transition-transform duration-500 ease-out group-hover:scale-105 group-hover:-translate-y-0.5"
+                      >
+                        <circle
+                          cx="100"
+                          cy="68"
+                          r="26"
+                          fill="#E6E5E8"
+                          className="transition-colors duration-300 group-hover:fill-[#F4F3F6]"
+                        />
+                        <path
+                          d="M36 185C36 142 64.6 108 100 108C135.4 108 164 142 164 185H36Z"
+                          fill="#E6E5E8"
+                          className="transition-colors duration-300 group-hover:fill-[#F4F3F6]"
+                        />
+                      </svg>
+                    </div>
+
+                    {/* Crimson Accent Divider */}
+                    <div className="h-[3px] w-full bg-[#C0202A]" />
+
+                    {/* Navy Info Footer */}
+                    <div className="px-3.5 py-3.5 sm:px-5 sm:py-4 bg-[#0E2044] transition-colors duration-300 group-hover:bg-[#142956]">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="font-display font-extrabold text-lg sm:text-xl tracking-wide uppercase text-white">
+                          {speaker.name}
+                        </h3>
+                        <span className="text-[11px] font-medium text-slate-300 opacity-0 -translate-x-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0">
+                          Details →
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs sm:text-[13px] font-medium text-slate-200 leading-snug">
+                        {speaker.subtitle}
+                      </p>
+                      <p className="mt-1 text-[11px] sm:text-xs font-medium text-[#F15A66] leading-snug truncate">
+                        {speaker.track}
+                      </p>
+                    </div>
+                  </button>
                 </div>
-                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all"></div>
               </div>
-              <div className="p-4 md:p-6">
-                <h3 className="font-bold text-[#0E2044] text-sm md:text-base uppercase">{speaker.name}</h3>
-                <p className="text-gray-500 text-xs md:text-sm mt-1">{speaker.title}</p>
-                <p className="text-red-600 text-xs md:text-sm font-semibold">{speaker.company}</p>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        <div className="flex justify-between items-center mt-8 md:mt-10">
-          <p className="text-xs text-gray-500 font-medium">Displaying featured speakers for E-Summit '27</p>
-          <Link to="/speakers" className="inline-flex items-center gap-2 bg-[#0E2044] text-white px-5 py-2.5 rounded-lg text-xs md:text-sm font-bold hover:bg-red-600 transition-colors">
-            Explore All Speakers -&gt;
+        {/* Bottom Caption & Primary Explore CTA */}
+        <div className="mt-12 sm:mt-16 flex flex-col items-center text-center">
+          <p className="text-xs sm:text-sm font-medium text-[#363A4E]">
+            Displaying featured speakers for E-Summit &apos;27
+          </p>
+
+          <Link
+            to="/speakers"
+            className="group mt-4 w-full max-w-md sm:max-w-lg px-6 py-4 rounded-xl bg-[#0E2044] text-white flex items-center justify-between gap-4 shadow-[0_14px_30px_-10px_rgba(14,32,68,0.4)] transition-all duration-300 ease-out hover:bg-[#162c5c] hover:-translate-y-0.5 hover:shadow-[0_20px_36px_-10px_rgba(14,32,68,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C0202A] focus-visible:ring-offset-4"
+          >
+            <span className="text-xs sm:text-sm font-bold tracking-[0.14em] uppercase whitespace-nowrap">
+              EXPLORE ALL SPEAKERS
+            </span>
+            <ArrowRight
+              className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5"
+              aria-hidden="true"
+            />
           </Link>
         </div>
       </div>
+
+      {/* Speaker TBA Info Modal */}
+      {selectedSpeaker && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="speaker-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E2044]/50 backdrop-blur-xs"
+          onClick={() => setSelectedSpeaker(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden border border-[#0E2044]/10"
+          >
+            <div className="h-1.5 w-full bg-[#C0202A]" />
+            <div className="p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C0202A] tabular-nums">
+                    SPEAKER {selectedSpeaker.number} · TBA
+                  </span>
+                  <h3
+                    id="speaker-modal-title"
+                    className="mt-1 font-display font-extrabold text-2xl sm:text-3xl uppercase text-[#0E2044]"
+                  >
+                    To Be Announced
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedSpeaker(null)}
+                  aria-label="Close modal"
+                  className="p-2 rounded-lg text-gray-500 hover:text-[#0E2044] hover:bg-gray-100 transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="mt-4 p-4 rounded-xl bg-[#FAF2F3] border border-[#0E2044]/10">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#C0202A]">
+                  {selectedSpeaker.track}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-[#0E2044]">
+                  {selectedSpeaker.sessionHint}
+                </p>
+                <p className="mt-1.5 text-xs text-gray-600 leading-relaxed">
+                  Our E-Summit &apos;27 speaker lineup is being unveiled soon. Grab your pass or view the full lineup directory.
+                </p>
+              </div>
+
+              <div className="mt-5 flex items-center gap-3">
+                <Link
+                  to="/speakers"
+                  onClick={() => setSelectedSpeaker(null)}
+                  className="flex-1 py-2.5 px-4 rounded-xl border border-[#0E2044]/20 text-center text-xs sm:text-sm font-semibold text-[#0E2044] hover:bg-gray-50 transition-colors"
+                >
+                  View All Speakers
+                </Link>
+                <Link
+                  to="/tickets"
+                  onClick={() => setSelectedSpeaker(null)}
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-[#0E2044] text-center text-xs sm:text-sm font-semibold text-white hover:bg-[#162c5c] transition-colors"
+                >
+                  Get Passes
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
 
 export default Speakers;
-

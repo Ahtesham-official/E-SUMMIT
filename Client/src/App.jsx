@@ -7,6 +7,7 @@ import Hero from './components/Hero'
 import WhatToExpect from './components/WhatToExpect'
 import Speakers from './components/Speakers'
 import ScheduleAndPartners from './components/ScheduleAndPartners'
+import Sponsors from './components/Sponsors'
 import FooterSection from './components/FooterSection'
 import LoadingScreen from './components/LoadingScreen'
 import TicketsPage from './components/TicketsPage'
@@ -24,6 +25,7 @@ const MainPage = ({ loading, onRegisterClick }) => (
     <WhatToExpect />
     <Speakers />
     <ScheduleAndPartners onRegisterClick={onRegisterClick} />
+    <Sponsors />
   </main>
 )
 
@@ -68,14 +70,12 @@ const AppContent = () => {
     <div className='relative w-full overflow-x-hidden scroll-smooth font-sans bg-[#E8DDDC] min-h-screen flex flex-col'>
       {!isAdminRoute && <BackgroundCircles />}
       {!isAdminRoute && loading && <LoadingScreen onComplete={() => setLoading(false)} />}
-
       {!isAdminRoute && (
         <Navbar
           animate={!loading}
           onRegisterClick={handleRegisterClick}
         />
       )}
-
       <div className='flex-1'>
         <Routes>
           <Route path="/" element={<MainPage loading={loading} onRegisterClick={handleRegisterClick} />} />
@@ -87,7 +87,6 @@ const AppContent = () => {
           <Route path="/admin/team" element={<TeamAdmin />} />
         </Routes>
       </div>
-
       {!isAdminRoute && <FooterSection />}
     </div>
   )

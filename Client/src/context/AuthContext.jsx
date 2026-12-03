@@ -1,5 +1,6 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { useUser, useClerk, useAuth as useClerkAuth } from '@clerk/react';
+import { apiService } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -7,6 +8,20 @@ export const AuthProvider = ({ children }) => {
   const { user: clerkUser, isLoaded: clerkLoaded, isSignedIn } = useUser();
   const { openSignIn, signOut } = useClerk();
   const { getToken } = useClerkAuth();
+  const syncedUserIdRef = useRef(null);
+
+  useEffect(() => {
+    if (!clerkLoaded || !isSignedIn || !clerkUser?.id) {
+      if (!isSignedIn) syncedUserIdRef.current = null;
+      return;
+    }
+    if (syncedUserIdRef.current === clerkUser.id) return;
+    syncedUserIdRef.current = clerkUser.id;
+
+    getToken()
+      .then((token) => (token ? apiService.syncUser(token) : null))
+      .catch((err) => console.warn('[Auth] User sync skipped:', err.message));
+  }, [clerkLoaded, isSignedIn, clerkUser?.id, getToken]);
 
   // Derive email & name directly from Clerk — no localStorage fallback needed
   const currentUserEmail = clerkUser?.primaryEmailAddress?.emailAddress || '';
