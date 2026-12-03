@@ -14,6 +14,7 @@ import rateLimit from 'express-rate-limit';
 import { RedisStore } from 'rate-limit-redis';
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
 
 const redisClient = createClient({
@@ -66,22 +67,14 @@ function createRateLimiter({ windowMs, max, prefix, message }) {
     message
   };
   const memoryLimiter = rateLimit(options);
-  let redisLimiter;
+  const redisLimiter = rateLimit({
+    ...options,
+    store: new RedisStore({ sendCommand, prefix }),
+    passOnStoreError: true
+  });
 
   return (req, res, next) => {
-    if (!redisClient.isReady) {
-      return memoryLimiter(req, res, next);
-    }
-
-    if (!redisLimiter) {
-      redisLimiter = rateLimit({
-        ...options,
-        store: new RedisStore({ sendCommand, prefix }),
-        passOnStoreError: true
-      });
-    }
-
-    const limiter = redisLimiter;
+    const limiter = redisClient.isReady ? redisLimiter : memoryLimiter;
     return limiter(req, res, next);
   };
 }
