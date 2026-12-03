@@ -9,9 +9,177 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { tickets } from './ticketsConfig.js';
 import { connectDB, User, syncSignedInUser, upsertPassRegistration, isDBConnected } from './db.js';
+import { createClient } from 'redis';
+import rateLimit from 'express-rate-limit';
+import { RedisStore } from 'rate-limit-redis';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+const redisClient = createClient({
+  url: process.env.REDIS_URL || 'redis://localhost:6379',
+  socket: {
+    reconnectStrategy: (retries) => Math.min(250 * (2 ** Math.min(retries, 5)), 5000)
+  }
+});
+
+function getRedisErrorMessage(err) {
+  const causes = Array.isArray(err.errors)
+    ? err.errors.map((cause) => cause.message || String(cause)).join('; ')
+    : '';
+  return causes || err.message || err.name || 'Unknown connection error';
+}
+
+let redisUnavailableLogged = false;
+
+redisClient.on('ready', () => {
+  redisUnavailableLogged = false;
+  console.log('[Redis] Connected for caching and rate limiting');
+});
+
+redisClient.on('error', (err) => {
+  if (!redisUnavailableLogged) {
+    console.warn(
+      '[Redis] Unavailable; using in-memory rate limits and skipping cache:',
+      getRedisErrorMessage(err)
+    );
+    redisUnavailableLogged = true;
+  }
+});
+
+redisClient.connect().catch((err) => {
+  console.warn(
+    '[Redis] Initial connection failed; the server will continue without Redis:',
+    getRedisErrorMessage(err)
+  );
+});
+
+// Helper: send commands through RedisStore for express-rate-limit v7+
+const sendCommand = (...args) => redisClient.sendCommand(args);
+
+function createRateLimiter({ windowMs, max, prefix, message }) {
+  const options = {
+    windowMs,
+    max,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message
+  };
+  const memoryLimiter = rateLimit(options);
+  let redisLimiter;
+
+  return (req, res, next) => {
+    if (!redisClient.isReady) {
+      return memoryLimiter(req, res, next);
+    }
+
+    if (!redisLimiter) {
+      redisLimiter = rateLimit({
+        ...options,
+        store: new RedisStore({ sendCommand, prefix }),
+        passOnStoreError: true
+      });
+    }
+
+    const limiter = redisLimiter;
+    return limiter(req, res, next);
+  };
+}
+
+// ── Rate Limiters ─────────────────────────────────────────────────────────────
+const globalLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 120,
+  prefix: 'rl:global:',
+  message: { success: false, message: 'Too many requests. Please slow down.' }
+});
+
+const strictAuthLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  prefix: 'rl:auth:',
+  message: { success: false, message: 'Too many attempts. Try again in 15 minutes.' }
+});
+
+const otpLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 5,
+  prefix: 'rl:otp:',
+  message: { success: false, message: 'Too many OTP requests. Please try again later.' }
+});
+
+const orderLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 15,
+  prefix: 'rl:orders:',
+  message: { success: false, message: 'Too many order requests. Please wait a moment.' }
+});
+
+// Apply global rate limiter to all /api routes
+app.use('/api', globalLimiter);
+
+// ── Redis Cache Helpers ───────────────────────────────────────────────────────
+async function getCache(key) {
+  if (!redisClient.isReady) return null;
+
+  try {
+    const raw = await redisClient.get(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    console.warn('[Redis Cache] GET failed:', err.message);
+    return null;
+  }
+}
+
+async function setCache(key, value, ttlSeconds = 60) {
+  if (!redisClient.isReady) return;
+
+  try {
+    await redisClient.set(key, JSON.stringify(value), { EX: ttlSeconds });
+  } catch (err) {
+    console.warn('[Redis Cache] SET failed:', err.message);
+  }
+}
+
+async function delCache(...keys) {
+  if (!redisClient.isReady) return;
+
+  try {
+    if (keys.length > 0) {
+      await redisClient.del(keys);
+    }
+  } catch (err) {
+    console.warn('[Redis Cache] DEL failed:', err.message);
+  }
+}
+
+function cacheMiddleware(keyBuilder, ttlSeconds = 60) {
+  return async (req, res, next) => {
+    try {
+      const cacheKey = await keyBuilder(req);
+      if (!cacheKey) return next();
+
+      const cached = await getCache(cacheKey);
+      if (cached !== null) {
+        res.setHeader('X-Cache', 'HIT');
+        return res.status(cached.status || 200).json(cached.body);
+      }
+
+      res.setHeader('X-Cache', 'MISS');
+      const originalJson = res.json.bind(res);
+      res.json = (body) => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          setCache(cacheKey, { status: res.statusCode, body }, ttlSeconds);
+        }
+        return originalJson(body);
+      };
+
+      next();
+    } catch {
+      next();
+    }
+  };
+}
 
 // ── Clerk backend client ──────────────────────────────────────────────────────
 const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
@@ -498,104 +666,131 @@ async function captureKonfHubTicket(name, email, ticketNumericId) {
   return data;
 }
 
+async function attachOptionalUser(req, _res, next) {
+  try {
+    const clerkUser = await getVerifiedClerkUser(req);
+    req.clerkUser = clerkUser;
+    req.userEmail = getPrimaryEmail(clerkUser);
+    req.isTCET = isTCETEmail(req.userEmail);
+  } catch {
+    req.clerkUser = null;
+    req.userEmail = null;
+    req.isTCET = false;
+  }
+  next();
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // 1. GET /api/tickets - Return permitted ticket catalogue based on user status
 // ═══════════════════════════════════════════════════════════════════════════════
-app.get('/api/tickets', async (req, res) => {
-  try {
-    let isTCET = false;
-    let userEmail = null;
-    let userId = null;
-
+app.get('/api/tickets', attachOptionalUser, cacheMiddleware(async (req) => {
+  const userId = req.clerkUser?.id || 'anon';
+  const eligStatus = req.clerkUser
+    ? (eligibilityStore.get(userId)?.status || 'unverified')
+    : 'unverified';
+  return `cache:tickets:tcet=${req.isTCET}:uid=${userId}:elig=${eligStatus}`;
+}, 60),
+  async (req, res) => {
     try {
-      const clerkUser = await getVerifiedClerkUser(req);
-      userId = clerkUser.id;
-      userEmail = getPrimaryEmail(clerkUser);
-      isTCET = isTCETEmail(userEmail);
-    } catch {
-      // Unauthenticated or anonymous visitors
-      isTCET = false;
+      let isTCET = false;
+      let userEmail = null;
+      let userId = null;
+
+      try {
+        const clerkUser = await getVerifiedClerkUser(req);
+        userId = clerkUser.id;
+        userEmail = getPrimaryEmail(clerkUser);
+        isTCET = isTCETEmail(userEmail);
+      } catch {
+        // Unauthenticated or anonymous visitors
+        isTCET = false;
+      }
+
+      // Security & Filtering Requirement:
+      // If user is verified TCET student, ONLY display TCET Student Pass.
+      // If user is non-TCET, display non-TCET catalogue.
+      let permittedTickets;
+      if (isTCET) {
+        permittedTickets = tickets.filter(t => t.eligibility.tcetOnly);
+      } else {
+        permittedTickets = tickets.filter(t => !t.eligibility.tcetOnly);
+      }
+
+      // Safe sanitized response (never expose secret backend properties)
+      const sanitized = permittedTickets.map(t => ({
+        slug: t.slug,
+        name: t.name,
+        price: t.price,
+        originalPrice: t.originalPrice,
+        currency: t.currency,
+        tag: t.tag,
+        shortDescription: t.shortDescription,
+        description: t.description,
+        inclusions: t.inclusions,
+        requiresStudentVerification: t.requiresStudentVerification,
+        eligibility: t.eligibility,
+      }));
+
+      // Fetch user's student verification status if logged in
+      let studentEligibility = null;
+      if (userId) {
+        studentEligibility = eligibilityStore.get(userId) || { status: 'unverified' };
+      }
+
+      return res.json({
+        success: true,
+        isTCET,
+        studentEligibility,
+        tickets: sanitized
+      });
+    } catch (err) {
+      console.error('[/api/tickets] Error:', err);
+      return res.status(500).json({ success: false, message: 'Failed to load tickets.' });
     }
-
-    // Security & Filtering Requirement:
-    // If user is verified TCET student, ONLY display TCET Student Pass.
-    // If user is non-TCET, display non-TCET catalogue.
-    let permittedTickets;
-    if (isTCET) {
-      permittedTickets = tickets.filter(t => t.eligibility.tcetOnly);
-    } else {
-      permittedTickets = tickets.filter(t => !t.eligibility.tcetOnly);
-    }
-
-    // Safe sanitized response (never expose secret backend properties)
-    const sanitized = permittedTickets.map(t => ({
-      slug: t.slug,
-      name: t.name,
-      price: t.price,
-      originalPrice: t.originalPrice,
-      currency: t.currency,
-      tag: t.tag,
-      shortDescription: t.shortDescription,
-      description: t.description,
-      inclusions: t.inclusions,
-      requiresStudentVerification: t.requiresStudentVerification,
-      eligibility: t.eligibility,
-    }));
-
-    // Fetch user's student verification status if logged in
-    let studentEligibility = null;
-    if (userId) {
-      studentEligibility = eligibilityStore.get(userId) || { status: 'unverified' };
-    }
-
-    return res.json({
-      success: true,
-      isTCET,
-      studentEligibility,
-      tickets: sanitized
-    });
-  } catch (err) {
-    console.error('[/api/tickets] Error:', err);
-    return res.status(500).json({ success: false, message: 'Failed to load tickets.' });
-  }
-});
+  });
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 2. ELIGIBILITY VERIFICATION API
 // ═══════════════════════════════════════════════════════════════════════════════
 
 // GET /api/eligibility/me - Return the current user's verification status
-app.get('/api/eligibility/me', async (req, res) => {
-  try {
-    const clerkUser = await getVerifiedClerkUser(req);
-    const userId = clerkUser.id;
-    const email = getPrimaryEmail(clerkUser);
-    const isTCET = isTCETEmail(email);
+app.get('/api/eligibility/me', cacheMiddleware(async (req) => {
+  const auth = req.headers.authorization || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const tokenHash = crypto.createHash('sha256').update(auth.slice(7)).digest('hex').slice(0, 16);
+  return `cache:eligibility:me:${tokenHash}`;
+}, 30),
+  async (req, res) => {
+    try {
+      const clerkUser = await getVerifiedClerkUser(req);
+      const userId = clerkUser.id;
+      const email = getPrimaryEmail(clerkUser);
+      const isTCET = isTCETEmail(email);
 
-    if (isTCET) {
+      if (isTCET) {
+        return res.json({
+          success: true,
+          status: 'verified',
+          isTCET: true,
+          institution: 'TCET Mumbai',
+          method: 'tcet_email',
+          verifiedAt: new Date().toISOString()
+        });
+      }
+
+      const currentRecord = eligibilityStore.get(userId) || { status: 'unverified' };
       return res.json({
         success: true,
-        status: 'verified',
-        isTCET: true,
-        institution: 'TCET Mumbai',
-        method: 'tcet_email',
-        verifiedAt: new Date().toISOString()
+        isTCET: false,
+        ...currentRecord
       });
+    } catch (err) {
+      return res.status(401).json({ success: false, message: 'Unauthorized: ' + err.message });
     }
-
-    const currentRecord = eligibilityStore.get(userId) || { status: 'unverified' };
-    return res.json({
-      success: true,
-      isTCET: false,
-      ...currentRecord
-    });
-  } catch (err) {
-    return res.status(401).json({ success: false, message: 'Unauthorized: ' + err.message });
-  }
-});
+  });
 
 // POST /api/eligibility/email/start - Start college email OTP verification
-app.post('/api/eligibility/email/start', async (req, res) => {
+app.post('/api/eligibility/email/start', otpLimiter, async (req, res) => {
   try {
     const clerkUser = await getVerifiedClerkUser(req);
     const { collegeEmail, collegeName } = req.body;
@@ -654,7 +849,7 @@ app.post('/api/eligibility/email/start', async (req, res) => {
 });
 
 // POST /api/eligibility/email/confirm - Verify college email OTP
-app.post('/api/eligibility/email/confirm', async (req, res) => {
+app.post('/api/eligibility/email/confirm', otpLimiter, async (req, res) => {
   try {
     const clerkUser = await getVerifiedClerkUser(req);
     const { collegeEmail, otp } = req.body;
@@ -831,7 +1026,7 @@ app.post('/api/eligibility/student-id', async (req, res) => {
 // ── Admin Authentication Endpoint ─────────────────────────────────────────────
 
 // POST /api/admin/login - Authenticate admin with email & password
-app.post('/api/admin/login', (req, res) => {
+app.post('/api/admin/login', strictAuthLimiter, (req, res) => {
   try {
     const { email, password } = req.body;
 
@@ -863,7 +1058,7 @@ app.get('/api/admin/verify-token', requireAdminAuth, (req, res) => {
 // ── Admin Panel Verification Endpoints ────────────────────────────────────────
 
 // GET /api/admin/verifications - List all submissions for manual review
-app.get('/api/admin/verifications', requireAdminAuth, async (req, res) => {
+app.get('/api/admin/verifications', requireAdminAuth, cacheMiddleware(() => 'cache:admin:verifications', 15), async (req, res) => {
   try {
     const list = Array.from(pendingVerificationsStore.values()).sort(
       (a, b) => new Date(b.submittedAt) - new Date(a.submittedAt)
@@ -925,6 +1120,8 @@ app.post('/api/admin/verifications/:id/review', requireAdminAuth, async (req, re
       eligibilityStore.set(record.userId, rejectedRecord);
       pendingVerificationsStore.set(id, record);
 
+      await delCache('cache:admin:verifications');
+
       return res.json({
         success: true,
         message: `Student verification for ${record.userEmail} rejected.`
@@ -938,7 +1135,7 @@ app.post('/api/admin/verifications/:id/review', requireAdminAuth, async (req, re
 // ═══════════════════════════════════════════════════════════════════════════════
 // 3. POST /api/orders - Create a ticket order after server-side validation
 // ═══════════════════════════════════════════════════════════════════════════════
-app.post('/api/orders', async (req, res) => {
+app.post('/api/orders', orderLimiter, async (req, res) => {
   try {
     // 1. Authenticate user
     let clerkUser;
@@ -1157,30 +1354,36 @@ app.post('/api/orders', async (req, res) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 // 4. GET /api/orders/:id - Retrieve order details
 // ═══════════════════════════════════════════════════════════════════════════════
-app.get('/api/orders/:id', async (req, res) => {
-  try {
-    const clerkUser = await getVerifiedClerkUser(req);
-    const order = ordersStore.get(req.params.id);
+app.get('/api/orders/:id', cacheMiddleware(async (req) => {
+  const auth = req.headers.authorization || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const tokenHash = crypto.createHash('sha256').update(auth.slice(7)).digest('hex').slice(0, 16);
+  return `cache:order:${req.params.id}:auth=${tokenHash}`;
+}, 60),
+  async (req, res) => {
+    try {
+      const clerkUser = await getVerifiedClerkUser(req);
+      const order = ordersStore.get(req.params.id);
 
-    if (!order) {
-      return res.status(404).json({ success: false, message: 'Order not found.' });
+      if (!order) {
+        return res.status(404).json({ success: false, message: 'Order not found.' });
+      }
+
+      // Ownership check
+      if (order.userId !== clerkUser.id) {
+        return res.status(403).json({ success: false, message: 'Forbidden: You do not own this order.' });
+      }
+
+      return res.json({ success: true, order });
+    } catch (err) {
+      return res.status(401).json({ success: false, message: 'Unauthorized: ' + err.message });
     }
-
-    // Ownership check
-    if (order.userId !== clerkUser.id) {
-      return res.status(403).json({ success: false, message: 'Forbidden: You do not own this order.' });
-    }
-
-    return res.json({ success: true, order });
-  } catch (err) {
-    return res.status(401).json({ success: false, message: 'Unauthorized: ' + err.message });
-  }
-});
+  });
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Legacy POST /api/registrations (Retained for backward compatibility)
 // ═══════════════════════════════════════════════════════════════════════════════
-app.post('/api/registrations', async (req, res) => {
+app.post('/api/registrations', orderLimiter, async (req, res) => {
   try {
     let clerkUser;
     try {
