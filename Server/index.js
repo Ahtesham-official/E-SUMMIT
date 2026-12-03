@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { tickets } from './ticketsConfig.js';
+import { connectDB, User, syncSignedInUser, upsertPassRegistration, isDBConnected } from './db.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -102,6 +103,7 @@ const pendingVerificationsStore = new Map(); // verificationId -> verificationRe
 
 // Allowed educational domains checklist for student verification OTP
 const ALLOWED_EMAIL_DOMAINS = [
+  // Existing domains
   'tcetmumbai.in',
   'iitb.ac.in',
   'iitd.ac.in',
@@ -121,6 +123,64 @@ const ALLOWED_EMAIL_DOMAINS = [
   'kjsce.edu.in',
   'coep.ac.in',
   'pict.edu',
+  // Arts, Science & Commerce
+  'xaviers.edu',
+  'hindujacollege.com',
+  'hindujacollege.edu.in',
+  'mithibai.ac.in',
+  'nmcce.ac.in',
+  'nmcollege.in',
+  'jaihindcollege.edu.in',
+  'sydenham.ac.in',
+  'ruiacollege.edu',
+  'gnkhalsa.edu.in',
+  'wilsoncollege.edu',
+  'kccollege.edu.in',
+  // Management (MBA / BBA / BMS)
+  'iimmumbai.ac.in',
+  'spjimr.org',
+  'jbims.edu',
+  'welingkar.org',
+  // Law (LLB)
+  'glcmumbai.com',
+  'glcmumbai.org',
+  'mnlumumbai.edu.in',
+  'law.rizvi.edu.in',
+  'rizvi.edu.in',
+  // Engineering (B.Tech)
+  'ictmumbai.edu.in',
+  'vjti.org.in',
+  'tsec.edu',
+  'thakureducation.org',
+  'dbit.in',
+  'frcrce.ac.in',
+  'ves.ac.in',
+  // Medical (MBBS)
+  'kem.edu',
+  'mcgm.gov.in',
+  'tnmcnair.edu.in',
+  'ltmgh.com',
+  'esic.nic.in',
+  // Architecture
+  'krvia.ac.in',
+  'rizviarchitecture.edu.in',
+  'rachanasansad.edu.in',
+  'aoamumbai.in',
+  'lsrsa.edu.in',
+  'lsraheja.org',
+  // Pharmacy (B.Pharm)
+  'bcp.edu.in',
+  'sndt.ac.in',
+  'cushahpharmacy.sndt.ac.in',
+  'kmkcp.edu.in',
+  'bncp.ac.in',
+  // Hotel Management
+  'ihmctan.edu',
+  'atharvahmct.edu.in',
+  // Universities & Standalone Institutes
+  'tiss.edu',
+  'tifr.res.in',
+  'hbni.ac.in',
 ];
 
 // Helper to verify if domain is in checklist
@@ -963,6 +1023,19 @@ app.post('/api/orders', async (req, res) => {
     // 7. Check Duplicate Registration on KonfHub
     const { alreadyRegistered, data: existingRegData } = await checkExistingKonfHubRegistration(email, numericTicketId);
     if (alreadyRegistered) {
+      await upsertPassRegistration({
+        userId: clerkUser.id,
+        userEmail: email,
+        userName: name,
+        ticketSlug: ticketConfig.slug,
+        ticketName: ticketConfig.name,
+        konfhubTicketId: numericTicketId,
+        price: ticketConfig.price,
+        currency: ticketConfig.currency,
+        status: 'registered',
+        source: 'konfhub_capture',
+        konfhubData: existingRegData,
+      });
       return res.status(200).json({
         success: true,
         alreadyRegistered: true,
@@ -980,6 +1053,19 @@ app.post('/api/orders', async (req, res) => {
       konfhubResult = await captureKonfHubTicket(name, email, numericTicketId);
     } catch (konfErr) {
       if (konfErr.status === 409 || (konfErr.message && konfErr.message.toLowerCase().includes('already'))) {
+        await upsertPassRegistration({
+          userId: clerkUser.id,
+          userEmail: email,
+          userName: name,
+          ticketSlug: ticketConfig.slug,
+          ticketName: ticketConfig.name,
+          konfhubTicketId: numericTicketId,
+          price: ticketConfig.price,
+          currency: ticketConfig.currency,
+          status: 'registered',
+          source: 'konfhub_capture',
+          konfhubData: konfErr.konfhubData,
+        });
         return res.status(200).json({
           success: true,
           alreadyRegistered: true,
@@ -990,6 +1076,19 @@ app.post('/api/orders', async (req, res) => {
 
       // If KonfHub rejects capture because this pass requires online payment gateway checkout:
       if (ticketConfig.price > 0) {
+        await upsertPassRegistration({
+          userId: clerkUser.id,
+          userEmail: email,
+          userName: name,
+          ticketSlug: ticketConfig.slug,
+          ticketName: ticketConfig.name,
+          konfhubTicketId: numericTicketId,
+          price: ticketConfig.price,
+          currency: ticketConfig.currency,
+          orderId,
+          status: 'pending',
+          source: 'konfhub_widget',
+        });
         const baseWidget = ticketConfig.konfhubWidgetUrl || KONFHUB_DEFAULT_WIDGET_URL;
         const separator = baseWidget.includes('?') ? '&' : '?';
         const checkoutUrl = `${baseWidget}${separator}email=${encodeURIComponent(email)}&name=${encodeURIComponent(name)}`;
@@ -1027,6 +1126,21 @@ app.post('/api/orders', async (req, res) => {
     if (idempotencyKey) {
       idempotencyStore.set(idempotencyKey, orderId);
     }
+
+    await upsertPassRegistration({
+      userId: clerkUser.id,
+      userEmail: email,
+      userName: name,
+      ticketSlug: ticketConfig.slug,
+      ticketName: ticketConfig.name,
+      konfhubTicketId: numericTicketId,
+      price: ticketConfig.price,
+      currency: ticketConfig.currency,
+      orderId,
+      status: 'registered',
+      source: 'konfhub_capture',
+      konfhubData: konfhubResult,
+    });
 
     return res.status(201).json({
       success: true,
@@ -1094,6 +1208,19 @@ app.post('/api/registrations', async (req, res) => {
 
     const { alreadyRegistered, data: existingData } = await checkExistingKonfHubRegistration(email, KONFHUB_TCET_TICKET_ID);
     if (alreadyRegistered) {
+      await upsertPassRegistration({
+        userId: clerkUser.id,
+        userEmail: email,
+        userName: name,
+        ticketSlug: 'tcet-student-pass',
+        ticketName: 'TCET Student Pass',
+        konfhubTicketId: KONFHUB_TCET_TICKET_ID,
+        price: 0,
+        currency: 'INR',
+        status: 'registered',
+        source: 'legacy_registration',
+        konfhubData: existingData,
+      });
       return res.status(200).json({
         success: true,
         isTCET: true,
@@ -1108,6 +1235,19 @@ app.post('/api/registrations', async (req, res) => {
       konfhubResult = await captureKonfHubTicket(name, email, KONFHUB_TCET_TICKET_ID);
     } catch (konfErr) {
       if (konfErr.status === 409 || (konfErr.message && konfErr.message.toLowerCase().includes('already'))) {
+        await upsertPassRegistration({
+          userId: clerkUser.id,
+          userEmail: email,
+          userName: name,
+          ticketSlug: 'tcet-student-pass',
+          ticketName: 'TCET Student Pass',
+          konfhubTicketId: KONFHUB_TCET_TICKET_ID,
+          price: 0,
+          currency: 'INR',
+          status: 'registered',
+          source: 'legacy_registration',
+          konfhubData: konfErr.konfhubData,
+        });
         return res.status(200).json({
           success: true,
           isTCET: true,
@@ -1121,6 +1261,20 @@ app.post('/api/registrations', async (req, res) => {
         message: 'KonfHub registration failed: ' + konfErr.message
       });
     }
+
+    await upsertPassRegistration({
+      userId: clerkUser.id,
+      userEmail: email,
+      userName: name,
+      ticketSlug: 'tcet-student-pass',
+      ticketName: 'TCET Student Pass',
+      konfhubTicketId: KONFHUB_TCET_TICKET_ID,
+      price: 0,
+      currency: 'INR',
+      status: 'registered',
+      source: 'legacy_registration',
+      konfhubData: konfhubResult,
+    });
 
     return res.status(201).json({
       success: true,
@@ -1200,20 +1354,117 @@ app.put('/api/admin/team', requireAdminAuth, (req, res) => {
   }
 });
 
+// ── Sync signed-in user into MongoDB users collection ─────────────────────────
+app.post('/api/users/sync', async (req, res) => {
+  try {
+    const clerkUser = await getVerifiedClerkUser(req);
+    const email = getPrimaryEmail(clerkUser);
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'No verified email found on Clerk account.' });
+    }
+    const name = clerkUser.fullName || clerkUser.firstName || email.split('@')[0];
+    const user = await syncSignedInUser({
+      userId: clerkUser.id,
+      email,
+      name,
+      isTCET: isTCETEmail(email),
+    });
+    return res.json({ success: true, dbConnected: isDBConnected(), user });
+  } catch (err) {
+    return res.status(401).json({ success: false, message: 'Unauthorized: ' + err.message });
+  }
+});
+
+// ── Get current user's pass registration status from users collection ─────────
+app.get('/api/registrations/me', async (req, res) => {
+  try {
+    const clerkUser = await getVerifiedClerkUser(req);
+    const email = getPrimaryEmail(clerkUser);
+    if (!isDBConnected()) {
+      return res.json({ success: true, dbConnected: false, user: null });
+    }
+    const user = await User.findOne({
+      $or: [
+        { clerkId: clerkUser.id },
+        { userId: clerkUser.id },
+        ...(email ? [{ email: email.toLowerCase() }] : []),
+      ],
+    });
+    return res.json({ success: true, dbConnected: true, user });
+  } catch (err) {
+    return res.status(401).json({ success: false, message: 'Unauthorized: ' + err.message });
+  }
+});
+
+// ── KonfHub Webhook (updates paid pass status to 'registered' in MongoDB) ─────
+app.post('/api/webhooks/konfhub', async (req, res) => {
+  try {
+    const webhookSecret = process.env.KONFHUB_WEBHOOK_SECRET;
+    if (webhookSecret && req.headers['x-konfhub-secret'] !== webhookSecret) {
+      return res.status(401).json({ success: false, message: 'Invalid webhook secret.' });
+    }
+
+    const payload = req.body || {};
+    const email = (
+      payload.email ||
+      payload.email_id ||
+      payload.attendee_email ||
+      payload.data?.email ||
+      payload.data?.email_id ||
+      ''
+    ).toString().trim().toLowerCase();
+
+    const rawTicketId =
+      payload.ticket_id ||
+      payload.ticketId ||
+      payload.data?.ticket_id ||
+      payload.data?.ticketId ||
+      '';
+    const numericId = extractNumericTicketId(String(rawTicketId));
+
+    const matchedTicket = tickets.find(
+      (t) => extractNumericTicketId(t.konfhubTicketId) === numericId
+    );
+
+    if (email && matchedTicket) {
+      await upsertPassRegistration({
+        userEmail: email,
+        userName: payload.name || payload.attendee_name || payload.data?.name || '',
+        ticketSlug: matchedTicket.slug,
+        ticketName: matchedTicket.name,
+        konfhubTicketId: numericId,
+        price: matchedTicket.price,
+        currency: matchedTicket.currency,
+        status: 'registered',
+        source: 'konfhub_webhook',
+        konfhubData: payload,
+      });
+    }
+
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('[/api/webhooks/konfhub] Error:', err);
+    return res.status(500).json({ success: false, message: 'Webhook processing failed.' });
+  }
+});
+
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
     service: 'esummit-backend',
+    dbConnected: isDBConnected(),
     catalogueCount: tickets.length,
     timestamp: new Date().toISOString()
   });
 });
 
 // ── Start ─────────────────────────────────────────────────────────────────────
-app.listen(PORT, () => {
-  console.log(`E-Summit backend running on http://localhost:${PORT}`);
-  console.log(`   KonfHub Event ID : ${KONFHUB_EVENT_ID}`);
-  console.log(`   TCET Ticket ID   : ${KONFHUB_TCET_TICKET_ID}`);
-  console.log(`   Registered Passes: ${tickets.length}`);
+connectDB().finally(() => {
+  app.listen(PORT, () => {
+    console.log(`E-Summit backend running on http://localhost:${PORT}`);
+    console.log(`   KonfHub Event ID : ${KONFHUB_EVENT_ID}`);
+    console.log(`   TCET Ticket ID   : ${KONFHUB_TCET_TICKET_ID}`);
+    console.log(`   Registered Passes: ${tickets.length}`);
+  });
 });

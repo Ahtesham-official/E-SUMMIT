@@ -39,6 +39,9 @@ export const apiService = {
   saveTeam: (token, members, layout) =>
     request('/admin/team', { method: 'PUT', token, body: JSON.stringify({ members, layout }) }),
 
+  // ── Users ────────────────────────────────────────────────────────────────
+  syncUser: (token) => request('/users/sync', { method: 'POST', token }),
+
   // ── Tickets Catalogue ───────────────────────────────────────────────────
   getTickets: (token) => request('/tickets', { method: 'GET', token }),
 
