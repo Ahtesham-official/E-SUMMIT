@@ -1,11 +1,16 @@
 const CONNECTOR_WORDS = new Set(['of', 'the', 'and', 'for', 'in', 'at', 'to']);
 
+const TYPE_WORDS = new Set([
+  'college', 'institute', 'university', 'school',
+  'academy', 'polytechnic', 'vidyalaya', 'mahavidyalaya',
+]);
+
 const NON_DISTINCTIVE = new Set([
   ...CONNECTOR_WORDS,
+  ...TYPE_WORDS,
   // Generic academic terms
-  'college', 'university', 'institute', 'institution', 'school',
-  'technology', 'engineering', 'science', 'arts', 'commerce', 'management',
-  'academy', 'campus', 'centre', 'center',
+  'institution', 'technology', 'engineering', 'science', 'arts', 'commerce', 'management',
+  'campus', 'centre', 'center',
   // Generic prefixes
   'iit', 'nit', 'iiit', 'bits',
   // City / region names
@@ -70,10 +75,18 @@ export function doesCollegeMatch(claimedCollege, detectedInstitution) {
   const detectedNorm = detectedInstitution.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
   if (!claimedNorm || !detectedNorm) return false;
-  if (claimedNorm.includes(detectedNorm) || detectedNorm.includes(claimedNorm)) return true;
 
   const claimedTokens = normalizeTokens(claimedCollege);
   const detectedTokens = normalizeTokens(detectedInstitution);
+
+  // If both names explicitly specify an institution type, they must share at least one
+  const claimedTypes = claimedTokens.filter((w) => TYPE_WORDS.has(w));
+  const detectedTypeSet = new Set(detectedTokens.filter((w) => TYPE_WORDS.has(w)));
+  if (claimedTypes.length > 0 && detectedTypeSet.size > 0) {
+    if (!claimedTypes.some((w) => detectedTypeSet.has(w))) return false;
+  }
+
+  if (claimedNorm.includes(detectedNorm) || detectedNorm.includes(claimedNorm)) return true;
 
   // Same words in different order (e.g. "University of Mumbai" vs "Mumbai University")
   if (hasSameCoreTokenSet(claimedTokens, detectedTokens)) return true;
@@ -93,7 +106,7 @@ export function doesCollegeMatch(claimedCollege, detectedInstitution) {
     return true;
   }
 
-  // Distinctive token overlap: require >= half of claimed distinctive tokens (min 1)
+  // Distinctive token overlap: 1-2 distinctive tokens require 100%, 3+ require >= 60%
   const claimedDistinctive = claimedTokens.filter((w) => w.length >= 3 && !NON_DISTINCTIVE.has(w));
   if (claimedDistinctive.length === 0) return false;
 
@@ -102,7 +115,10 @@ export function doesCollegeMatch(claimedCollege, detectedInstitution) {
   );
 
   const matchCount = claimedDistinctive.filter((w) => detectedDistinctiveSet.has(w)).length;
-  const requiredMatches = Math.max(1, Math.ceil(claimedDistinctive.length / 2));
+  const requiredMatches =
+    claimedDistinctive.length <= 2
+      ? claimedDistinctive.length
+      : Math.ceil(claimedDistinctive.length * 0.6);
 
   return matchCount >= requiredMatches;
 }
