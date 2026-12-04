@@ -8,7 +8,17 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { tickets } from './ticketsConfig.js';
-import { connectDB, User, syncSignedInUser, upsertPassRegistration, isDBConnected } from './db.js';
+import {
+  connectDB,
+  User,
+  Verification,
+  syncSignedInUser,
+  upsertPassRegistration,
+  isDBConnected,
+  getUserStudentEligibility,
+  updateUserStudentEligibility,
+} from './db.js';
+import { enqueueVerificationJob } from './queues/verification.queue.js';
 import { createClient } from 'redis';
 import rateLimit from 'express-rate-limit';
 import { RedisStore } from 'rate-limit-redis';
@@ -197,10 +207,6 @@ function extractNumericTicketId(rawId) {
 
 const KONFHUB_TCET_TICKET_ID = extractNumericTicketId(RAW_TCET_TICKET_ID);
 
-// ── Groq OCR & AI Verification Config ─────────────────────────────────────────
-const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
-const GROQ_OCR_MODEL = process.env.GROQ_OCR_MODEL || 'qwen/qwen3.8-27b';
-
 // ── Admin Credentials ─────────────────────────────────────────────────────────
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@esummit.in';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin@2027';
@@ -260,7 +266,6 @@ const eligibilityStore = new Map(); // userId -> { status, method, email, instit
 const emailOtpStore = new Map();    // email -> { otp, expiresAt, attempts, userId, institution }
 const ordersStore = new Map();      // orderId -> orderRecord
 const idempotencyStore = new Map(); // key -> orderId
-const pendingVerificationsStore = new Map(); // verificationId -> verificationRecord
 
 // Allowed educational domains checklist for student verification OTP
 const ALLOWED_EMAIL_DOMAINS = [
@@ -439,185 +444,6 @@ async function checkExistingKonfHubRegistration(email, ticketNumericId = KONFHUB
   }
 }
 
-// ── Helper: Groq OCR & AI Generation Detection ─────────────────────────────────
-async function analyzeStudentIdWithGroq(idCardBase64, expectedCollege, expectedId) {
-  if (!GROQ_API_KEY) {
-    return {
-      success: false,
-      isSuspicious: true,
-      reason: 'No Groq API key configured on server. Requires manual review.',
-      error: 'NO_GROQ_API_KEY'
-    };
-  }
-
-  // Ensure base64 data URI format - strip and rebuild if needed
-  let imageUrl = idCardBase64;
-  if (imageUrl.startsWith('data:')) {
-    // Already a data URI, keep as-is
-  } else {
-    // Raw base64 string, prepend the data URI prefix
-    imageUrl = `data:image/jpeg;base64,${imageUrl}`;
-  }
-
-  // Extract just the base64 portion for size validation
-  const base64Data = imageUrl.split(',')[1] || imageUrl;
-  const estimatedSizeBytes = Math.ceil(base64Data.length * 3 / 4);
-
-  // Groq has a ~20MB payload limit; if image is too large, resize note
-  if (estimatedSizeBytes > 15 * 1024 * 1024) {
-    return {
-      success: false,
-      isSuspicious: true,
-      reason: 'Image file is too large for automated OCR analysis. Sent for manual review.',
-      error: 'IMAGE_TOO_LARGE'
-    };
-  }
-
-  const prompt = `You are an automated forensic document analyst for a university conference.
-Analyze this uploaded student ID card image carefully.
-
-Tasks:
-1. OCR extraction: Extract visible institution/college name, student ID number, student name, and expiration/academic year from the card.
-2. AI-Generation & Fraud Detection: Look for signs that this is an AI-generated image (e.g. Midjourney/Stable Diffusion/DALL-E artifacts, nonsensical text, inconsistent typography, distorted logos, unrealistic textures, warped borders, unnatural hands/faces, synthetic lighting).
-3. Classification & Confidence Scoring:
-   - "genuine": Clear, authentic student ID card with readable college and student details (confidence score: 0.75 - 1.00).
-   - "suspicious": Borderline, blurry, questionable edits, mismatch in college/ID, or possible AI-generated features (confidence score: 0.40 - 0.74).
-   - "spam": Totally unrelated image (selfie, scenery, random photo, meme, blank, advertisement, or obvious fake) that is NOT a student ID card (confidence score: 0.00 - 0.39).
-
-Expected college (if provided): ${expectedCollege || 'Not specified'}
-Expected student ID (if provided): ${expectedId || 'Not specified'}
-
-Respond strictly in valid JSON format only. No markdown, no code fences, no explanation outside JSON:
-{
-  "isAuthentic": true,
-  "isAiGenerated": false,
-  "isSuspicious": false,
-  "confidenceScore": 0.85,
-  "tag": "genuine",
-  "detectedInstitution": "Name of college/university visible on card",
-  "detectedStudentId": "ID number visible on card",
-  "detectedStudentName": "Name visible on card",
-  "suspicionReasons": [],
-  "summary": "Brief summary of analysis"
-}`;
-
-  try {
-    const requestBody = {
-      model: GROQ_OCR_MODEL,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: prompt },
-            {
-              type: 'image_url',
-              image_url: {
-                url: imageUrl,
-                detail: 'high'
-              }
-            }
-          ]
-        }
-      ],
-      temperature: 0.1,
-      max_tokens: 800
-    };
-
-    console.log(`[Groq OCR] Sending analysis request using model: ${GROQ_OCR_MODEL}`);
-
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${GROQ_API_KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(requestBody)
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      const errMsg = data?.error?.message || `Groq API responded with status ${response.status}`;
-      console.warn('[Groq OCR] API Error:', errMsg, JSON.stringify(data?.error || {}));
-
-      return {
-        success: false,
-        isSuspicious: true,
-        tag: 'suspicious',
-        confidenceScore: 0.45,
-        reason: `OCR service error (${response.status}): ${errMsg}. Sent for manual verification.`,
-        error: errMsg
-      };
-    }
-
-    const content = data?.choices?.[0]?.message?.content || '{}';
-    let parsed;
-    try {
-      // Strip markdown code fences if the model wraps output in ```json ... ```
-      const cleaned = content.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
-      parsed = JSON.parse(cleaned);
-    } catch {
-      console.warn('[Groq OCR] Failed to parse JSON response, treating as text:', content.substring(0, 200));
-      parsed = {
-        isAuthentic: true,
-        isAiGenerated: false,
-        isSuspicious: false,
-        confidenceScore: 0.5,
-        tag: 'suspicious',
-        summary: content
-      };
-    }
-
-    // Determine normalized confidence score (0 to 1)
-    let score = typeof parsed.confidenceScore === 'number' ? parsed.confidenceScore : 0.5;
-    if (score > 1 && score <= 100) score = score / 100; // normalize percentage if returned as 85 instead of 0.85
-    score = Math.max(0, Math.min(1, score));
-
-    // Derive or sanitize tag: 'genuine' | 'suspicious' | 'spam'
-    let tag = (parsed.tag || '').toLowerCase().trim();
-    if (!['genuine', 'suspicious', 'spam'].includes(tag)) {
-      if (parsed.isAiGenerated || score < 0.4) {
-        tag = 'spam';
-      } else if (!parsed.isAuthentic || parsed.isSuspicious || score < 0.75) {
-        tag = 'suspicious';
-      } else {
-        tag = 'genuine';
-      }
-    }
-
-    // If marked genuine but score is low or marked AI-generated, override safely
-    if (tag === 'genuine' && (parsed.isAiGenerated || score < 0.6)) {
-      tag = 'suspicious';
-    }
-
-    parsed.confidenceScore = score;
-    parsed.tag = tag;
-
-    const isSuspicious = tag !== 'genuine';
-
-    console.log(`[Groq OCR] Analysis complete - Tag: ${tag.toUpperCase()}, Score: ${(score * 100).toFixed(0)}%, Authentic: ${parsed.isAuthentic}, AI Generated: ${parsed.isAiGenerated}`);
-
-    return {
-      success: true,
-      tag,
-      confidenceScore: score,
-      isSuspicious,
-      analysis: parsed,
-      reason: isSuspicious ? (parsed.suspicionReasons?.join(', ') || `Flagged as ${tag} with ${(score * 100).toFixed(0)}% confidence score.`) : 'Verified authentic by Groq OCR'
-    };
-  } catch (networkErr) {
-    console.error('[Groq OCR] Network/Fetch exception:', networkErr);
-    return {
-      success: false,
-      isSuspicious: true,
-      tag: 'suspicious',
-      confidenceScore: 0.3,
-      reason: `Groq OCR unreachable: ${networkErr.message}. Sent for manual verification.`,
-      error: networkErr.message
-    };
-  }
-}
-
 // ── Helper: capture ticket on KonfHub ─────────────────────────────────────────
 async function captureKonfHubTicket(name, email, ticketNumericId) {
   const body = {
@@ -747,12 +573,13 @@ app.get('/api/tickets', attachOptionalUser, cacheMiddleware(async (req) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 // GET /api/eligibility/me - Return the current user's verification status
+// Short 2s TTL so async student-ID polling (every 3s) does not receive stale cached status.
 app.get('/api/eligibility/me', cacheMiddleware(async (req) => {
   const auth = req.headers.authorization || '';
   if (!auth.startsWith('Bearer ')) return null;
   const tokenHash = crypto.createHash('sha256').update(auth.slice(7)).digest('hex').slice(0, 16);
   return `cache:eligibility:me:${tokenHash}`;
-}, 30),
+}, 2),
   async (req, res) => {
     try {
       const clerkUser = await getVerifiedClerkUser(req);
@@ -771,7 +598,12 @@ app.get('/api/eligibility/me', cacheMiddleware(async (req) => {
         });
       }
 
-      const currentRecord = eligibilityStore.get(userId) || { status: 'unverified' };
+      const mongoEligibility = await getUserStudentEligibility(userId);
+      const currentRecord =
+        mongoEligibility && mongoEligibility.status && mongoEligibility.status !== 'unverified'
+          ? mongoEligibility
+          : eligibilityStore.get(userId) || { status: 'unverified' };
+
       return res.json({
         success: true,
         isTCET: false,
@@ -896,10 +728,16 @@ app.post('/api/eligibility/email/confirm', otpLimiter, async (req, res) => {
   }
 });
 
-// POST /api/eligibility/student-id - Submit Student ID evidence
+// POST /api/eligibility/student-id - Submit Student ID evidence (queued via BullMQ)
 app.post('/api/eligibility/student-id', async (req, res) => {
+  let clerkUser;
   try {
-    const clerkUser = await getVerifiedClerkUser(req);
+    clerkUser = await getVerifiedClerkUser(req);
+  } catch (err) {
+    return res.status(401).json({ success: false, message: 'Unauthorized: ' + err.message });
+  }
+
+  try {
     const { collegeName, studentIdNumber, idCardBase64, academicYear } = req.body;
 
     if (!collegeName || !idCardBase64) {
@@ -912,107 +750,54 @@ app.post('/api/eligibility/student-id', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid ID document format.' });
     }
 
+    if (!isDBConnected()) {
+      return res.status(503).json({ success: false, message: 'Database unavailable. Please try again shortly.' });
+    }
+
     const email = getPrimaryEmail(clerkUser) || 'unknown@domain.com';
     const userName = clerkUser.fullName || clerkUser.firstName || email.split('@')[0];
     const verificationId = 'VER-' + crypto.randomBytes(5).toString('hex').toUpperCase();
+    const nowIso = new Date().toISOString();
 
-    // Run Groq Multimodal OCR & AI Document Forensic Model
-    const ocrResult = await analyzeStudentIdWithGroq(idCardBase64, collegeName, studentIdNumber);
-    const tag = ocrResult.tag || (ocrResult.isSuspicious ? 'suspicious' : 'genuine');
-    const confidenceScore = typeof ocrResult.confidenceScore === 'number' ? ocrResult.confidenceScore : 0.5;
-
-    if (ocrResult.isSuspicious) {
-      // Flagged as suspicious or spam -> Needs manual admin review
-      const pendingRecord = {
-        verificationId,
-        userId: clerkUser.id,
-        userEmail: email,
-        userName,
-        institution: collegeName,
-        studentIdNumber: studentIdNumber || 'NOT-SPECIFIED',
-        academicYear: academicYear || '2026-2027',
-        idCardBase64,
-        status: 'pending_manual_review',
-        tag,
-        confidenceScore,
-        flaggedSuspicious: true,
-        suspicionReason: ocrResult.reason,
-        aiAnalysis: ocrResult.analysis || null,
-        error: ocrResult.error || null,
-        submittedAt: new Date().toISOString()
-      };
-
-      pendingVerificationsStore.set(verificationId, pendingRecord);
-
-      // Save user state as pending
-      const userEligibility = {
-        status: 'pending',
-        method: 'student_id_upload',
-        institution: collegeName,
-        verificationId,
-        tag,
-        confidenceScore,
-        flaggedSuspicious: true,
-        reason: ocrResult.reason,
-        submittedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-      eligibilityStore.set(clerkUser.id, userEligibility);
-
-      return res.json({
-        success: true,
-        requiresManualReview: true,
-        message: 'Your Student ID has been sent to the Admin Panel for verification.',
-        studentEligibility: userEligibility
-      });
-    }
-
-    // Clean pass - Verified by Groq OCR
-    const verifiedRecord = {
-      status: 'verified',
-      method: 'groq_ocr_verified',
-      institution: collegeName,
-      studentIdNumber: ocrResult.analysis?.detectedStudentId || studentIdNumber || 'VERIFIED',
-      academicYear: academicYear || '2026-2027',
-      tag: 'genuine',
-      confidenceScore,
-      ocrSummary: ocrResult.analysis?.summary,
-      submittedAt: new Date().toISOString(),
-      verifiedAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-
-    eligibilityStore.set(clerkUser.id, verifiedRecord);
-
-    // Also record in verifications store so admin can inspect verified submissions
-    pendingVerificationsStore.set(verificationId, {
+    await Verification.create({
       verificationId,
       userId: clerkUser.id,
       userEmail: email,
       userName,
       institution: collegeName,
-      studentIdNumber: verifiedRecord.studentIdNumber,
-      academicYear: verifiedRecord.academicYear,
+      studentIdNumber: studentIdNumber || 'NOT-SPECIFIED',
+      academicYear: academicYear || '2026-2027',
       idCardBase64,
-      status: 'approved',
-      tag: 'genuine',
-      confidenceScore,
-      flaggedSuspicious: false,
-      suspicionReason: null,
-      aiAnalysis: ocrResult.analysis || null,
-      submittedAt: new Date().toISOString(),
-      reviewedAt: new Date().toISOString(),
-      reviewNotes: 'Automatically approved by AI / OCR'
+      status: 'processing',
+      submittedAt: new Date(),
     });
 
-    return res.json({
+    await updateUserStudentEligibility(
+      clerkUser.id,
+      {
+        status: 'pending',
+        method: 'student_id_upload',
+        institution: collegeName,
+        verificationId,
+        submittedAt: nowIso,
+        updatedAt: nowIso,
+      },
+      email
+    );
+
+    await enqueueVerificationJob(verificationId);
+    await delCache('cache:admin:verifications');
+
+    return res.status(202).json({
       success: true,
-      requiresManualReview: false,
-      message: 'Student ID successfully verified by automated OCR! Student passes are unlocked.',
-      studentEligibility: verifiedRecord
+      studentEligibility: {
+        status: 'pending',
+        verificationId,
+      },
     });
   } catch (err) {
-    return res.status(401).json({ success: false, message: 'Unauthorized: ' + err.message });
+    console.error('[/api/eligibility/student-id] Error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to queue student ID verification: ' + err.message });
   }
 });
 
@@ -1053,9 +838,7 @@ app.get('/api/admin/verify-token', requireAdminAuth, (req, res) => {
 // GET /api/admin/verifications - List all submissions for manual review
 app.get('/api/admin/verifications', requireAdminAuth, cacheMiddleware(() => 'cache:admin:verifications', 15), async (req, res) => {
   try {
-    const list = Array.from(pendingVerificationsStore.values()).sort(
-      (a, b) => new Date(b.submittedAt) - new Date(a.submittedAt)
-    );
+    const list = await Verification.find().sort({ submittedAt: -1 }).lean();
     return res.json({
       success: true,
       verifications: list
@@ -1071,15 +854,19 @@ app.post('/api/admin/verifications/:id/review', requireAdminAuth, async (req, re
     const { id } = req.params;
     const { action, notes } = req.body; // action: 'approve' | 'reject'
 
-    const record = pendingVerificationsStore.get(id);
+    const record = await Verification.findOne({ verificationId: id });
     if (!record) {
       return res.status(404).json({ success: false, message: 'Verification record not found.' });
     }
 
+    const now = new Date();
+    const nowIso = now.toISOString();
+
     if (action === 'approve') {
       record.status = 'approved';
-      record.reviewedAt = new Date().toISOString();
+      record.reviewedAt = now;
       record.reviewNotes = notes || 'Manually approved by administrator';
+      await record.save();
 
       const verifiedRecord = {
         status: 'verified',
@@ -1087,12 +874,13 @@ app.post('/api/admin/verifications/:id/review', requireAdminAuth, async (req, re
         institution: record.institution,
         studentIdNumber: record.studentIdNumber,
         academicYear: record.academicYear,
-        verifiedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+        verificationId: record.verificationId,
+        verifiedAt: nowIso,
+        updatedAt: nowIso
       };
 
-      eligibilityStore.set(record.userId, verifiedRecord);
-      pendingVerificationsStore.set(id, record);
+      await updateUserStudentEligibility(record.userId, verifiedRecord, record.userEmail);
+      await delCache('cache:admin:verifications');
 
       return res.json({
         success: true,
@@ -1100,19 +888,19 @@ app.post('/api/admin/verifications/:id/review', requireAdminAuth, async (req, re
       });
     } else {
       record.status = 'rejected';
-      record.reviewedAt = new Date().toISOString();
+      record.reviewedAt = now;
       record.reviewNotes = notes || 'Rejected by administrator';
+      await record.save();
 
       const rejectedRecord = {
         status: 'rejected',
         method: 'manual_admin_rejected',
+        verificationId: record.verificationId,
         reason: notes || 'Student ID was rejected by administrator.',
-        updatedAt: new Date().toISOString()
+        updatedAt: nowIso
       };
 
-      eligibilityStore.set(record.userId, rejectedRecord);
-      pendingVerificationsStore.set(id, record);
-
+      await updateUserStudentEligibility(record.userId, rejectedRecord, record.userEmail);
       await delCache('cache:admin:verifications');
 
       return res.json({
