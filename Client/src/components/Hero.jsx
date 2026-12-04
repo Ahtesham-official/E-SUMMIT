@@ -204,23 +204,12 @@ const Hero = ({ animate, onRegisterClick }) => {
               <button
                 type="button"
                 onClick={onRegisterClick}
-                className="w-full min-h-[50px] px-5 rounded-[14px] bg-[#FAF5F6] text-[#081B3E] hover:bg-white active:scale-[0.985] transition-all flex items-center justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="w-full min-h-[52px] px-6 rounded-[14px] bg-[#FAF5F6] text-[#081B3E] hover:bg-white active:scale-[0.985] transition-all flex items-center justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <span className="text-[13px] font-bold tracking-[0.06em] uppercase">
                   EXPLORE &amp; REGISTER
                 </span>
                 <ArrowRight className="w-4 h-4 text-[#081B3E] shrink-0" strokeWidth={2.2} aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                onClick={onRegisterClick}
-                className="w-full min-h-[50px] px-5 rounded-[14px] bg-transparent border border-white/25 text-white hover:bg-white/[0.06] active:scale-[0.985] transition-all flex items-center justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                <span className="text-[13px] font-bold tracking-[0.06em] uppercase">
-                  REGISTER NOW
-                </span>
-                <ArrowRight className="w-4 h-4 text-white shrink-0" strokeWidth={2.2} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -300,18 +289,12 @@ const Hero = ({ animate, onRegisterClick }) => {
             A platform where ideas spark, people connect and impact drives the future.
           </p>
 
-          <div ref={buttonsRef} className="mt-8 flex flex-row items-start gap-4" style={{ opacity: 0 }}>
+          <div ref={buttonsRef} className="mt-8 flex flex-row items-start" style={{ opacity: 0 }}>
             <button
-              className="navyBg text-white px-8 py-3 rounded text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+              className="navyBg text-white px-14 py-3.5 min-w-[260px] rounded text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer text-center"
               onClick={onRegisterClick}
             >
               EXPLORE &amp; REGISTER -&gt;
-            </button>
-            <button
-              className="bg-transparent border border-gray-400 text-[#0E2044] px-8 py-3 rounded text-sm font-semibold hover:bg-gray-50 transition-colors cursor-pointer"
-              onClick={onRegisterClick}
-            >
-              REGISTER NOW -&gt;
             </button>
           </div>
         </div>
