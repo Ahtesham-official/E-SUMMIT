@@ -19,3 +19,4 @@ npm run worker
 - `MONGODB_URI` — MongoDB connection string (used by both the API and the worker for `User` and `Verification` records).
 - `REDIS_URL` — Redis connection URL (used for caching/rate-limiting in the API and as the BullMQ broker for `student-verification`).
 - `GROQ_API_KEY` — Groq API key used by the worker to run multimodal OCR on uploaded student ID cards.
+

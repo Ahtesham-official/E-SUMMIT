@@ -187,3 +187,4 @@ Respond strictly in valid JSON format only. No markdown, no code fences, no expl
       : 'Verified authentic by Groq OCR'
   };
 }
+
