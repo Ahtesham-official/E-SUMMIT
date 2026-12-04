@@ -6,7 +6,6 @@ import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import WhatToExpect from './components/WhatToExpect'
 import Speakers from './components/Speakers'
-import ScheduleAndPartners from './components/ScheduleAndPartners'
 import Sponsors from './components/Sponsors'
 import FooterSection from './components/FooterSection'
 import LoadingScreen from './components/LoadingScreen'
@@ -24,7 +23,6 @@ const MainPage = ({ loading, onRegisterClick }) => (
     <Hero animate={!loading} onRegisterClick={onRegisterClick} />
     <WhatToExpect />
     <Speakers />
-    <ScheduleAndPartners onRegisterClick={onRegisterClick} />
     <Sponsors />
   </main>
 )

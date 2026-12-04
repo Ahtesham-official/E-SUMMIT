@@ -416,7 +416,7 @@ const Sponsors = () => {
     setModalOpen(true);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const trimmedEmail = email.trim();
     if (!name.trim() || !company.trim() || !trimmedEmail) {
@@ -428,7 +428,22 @@ const Sponsors = () => {
       return;
     }
     setError('');
-    setSubmitted(true);
+    try {
+      const res = await fetch('https://formspree.io/f/xeakjlnp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ name: name.trim(), company: company.trim(), email: trimmedEmail, tier }),
+      });
+      if (!res.ok) {
+        throw new Error('Failed to submit inquiry. Please try again.');
+      }
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message || 'Something went wrong. Please try again.');
+    }
   };
 
   return (
@@ -468,7 +483,17 @@ const Sponsors = () => {
         </div>
 
         <div className="my-10 sm:my-14 w-full">
-          <SponsorMarquee />
+          <div className="relative overflow-hidden rounded-2xl border border-[#0E2044]/15 bg-gradient-to-br from-white/75 via-[#F7F6F7]/85 to-[#E0B09D]/30 px-8 py-12 sm:py-16 text-center shadow-sm">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#C0202A]/10 text-[#C0202A] text-[11px] font-bold uppercase tracking-[0.22em] mb-4">
+              <span>2027 Lineup</span>
+            </div>
+            <div className="font-display text-6xl sm:text-7xl md:text-8xl font-black tracking-[0.22em] text-transparent bg-clip-text bg-gradient-to-r from-[#0E2044] via-[#1b356b] to-[#C0202A] select-none leading-none">
+              TBA
+            </div>
+            <p className="mt-4 text-sm sm:text-base text-[#363A4E] font-medium tracking-wide">
+              Sponsors &amp; Partners to be announced soon
+            </p>
+          </div>
         </div>
 
         <div className="w-full pt-2">

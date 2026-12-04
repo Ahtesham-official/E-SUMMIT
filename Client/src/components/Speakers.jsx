@@ -93,19 +93,20 @@ const Speakers = () => {
       <div className="max-w-7xl mx-auto w-full">
         {/* Section Header */}
         <div className="mb-8 sm:mb-12">
-          <div className="flex items-center gap-3 mb-2">
-            <span className="inline-block w-6 sm:w-8 h-[2px] bg-[#C0202A]" aria-hidden="true" />
-            <span className="text-xs sm:text-sm font-semibold tracking-[0.22em] uppercase text-[#C0202A] tabular-nums">
+          <div className="flex items-center gap-3.5">
+            <span className="h-[2.5px] w-8 bg-[#C0202A] shrink-0" aria-hidden="true" />
+            <span className="text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.22em] text-[#C0202A] tabular-nums">
               03 / SPEAKERS
             </span>
           </div>
 
-          <div className="flex items-end justify-between gap-4">
+          <div className="mt-4 flex items-end justify-between gap-4">
             <h2
               id="our-speakers-heading"
-              className="font-display font-extrabold text-4xl sm:text-5xl md:text-6xl tracking-tight uppercase text-[#0E2044] leading-none"
+              className="font-display text-[48px] sm:text-[64px] md:text-[74px] font-bold uppercase leading-[0.98] tracking-[-0.01em]"
             >
-              OUR SPEAKERS
+              <span className="text-[#0E2044]">OUR </span>
+              <span className="text-[#C0202A]">SPEAKERS</span>
             </h2>
 
             <Link

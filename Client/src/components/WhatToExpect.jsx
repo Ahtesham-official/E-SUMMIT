@@ -193,13 +193,17 @@ const WhatToExpect = () => {
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 md:mb-12">
           <div>
-            <p className="text-xs sm:text-sm font-semibold tracking-widest text-gray-500 mb-2">
-              02 / WHAT TO EXPECT
-            </p>
-            <h2 className="text-2xl sm:text-3xl md:text-5xl font-black text-[#0E2044] tracking-tight">
-              WHAT TO EXPECT
+            <div className="flex items-center gap-3.5">
+              <span className="h-[2.5px] w-8 bg-[#C0202A] shrink-0" aria-hidden="true" />
+              <span className="text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.22em] text-[#C0202A]">
+                02 / WHAT TO EXPECT
+              </span>
+            </div>
+            <h2 className="mt-4 font-display text-[48px] sm:text-[64px] md:text-[74px] font-bold uppercase leading-[0.98] tracking-[-0.01em]">
+              <span className="text-[#0E2044]">WHAT TO </span>
+              <span className="text-[#C0202A]">EXPECT</span>
             </h2>
-            <p className="text-xs sm:text-sm text-gray-600 mt-2 max-w-xl">
+            <p className="text-xs sm:text-sm text-gray-600 mt-3 max-w-xl">
               14 flagship experiences spanning high-stakes pitch sessions, strategic competitions, expert keynotes, and founder networks.
             </p>
           </div>
