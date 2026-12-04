@@ -499,13 +499,21 @@ async function attachOptionalUser(req, _res, next) {
   next();
 }
 
+async function resolveUserEligibility(userId) {
+  const mongoEligibility = await getUserStudentEligibility(userId);
+  if (mongoEligibility && mongoEligibility.status && mongoEligibility.status !== 'unverified') {
+    return mongoEligibility;
+  }
+  return eligibilityStore.get(userId) || { status: 'unverified' };
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // 1. GET /api/tickets - Return permitted ticket catalogue based on user status
 // ═══════════════════════════════════════════════════════════════════════════════
 app.get('/api/tickets', attachOptionalUser, cacheMiddleware(async (req) => {
   const userId = req.clerkUser?.id || 'anon';
   const eligStatus = req.clerkUser
-    ? (eligibilityStore.get(userId)?.status || 'unverified')
+    ? (await resolveUserEligibility(userId)).status
     : 'unverified';
   return `cache:tickets:tcet=${req.isTCET}:uid=${userId}:elig=${eligStatus}`;
 }, 60),
@@ -553,7 +561,7 @@ app.get('/api/tickets', attachOptionalUser, cacheMiddleware(async (req) => {
       // Fetch user's student verification status if logged in
       let studentEligibility = null;
       if (userId) {
-        studentEligibility = eligibilityStore.get(userId) || { status: 'unverified' };
+        studentEligibility = await resolveUserEligibility(userId);
       }
 
       return res.json({
@@ -975,7 +983,7 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
     }
 
     if (ticketConfig.requiresStudentVerification) {
-      const userEligibility = eligibilityStore.get(clerkUser.id);
+      const userEligibility = await resolveUserEligibility(clerkUser.id);
       if (!isTCET && (!userEligibility || userEligibility.status !== 'verified')) {
         return res.status(403).json({
           success: false,
