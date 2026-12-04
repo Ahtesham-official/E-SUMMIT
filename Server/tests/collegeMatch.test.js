@@ -7,6 +7,21 @@ test('rejects different campuses sharing only prefix or city', () => {
   assert.equal(doesCollegeMatch('TCET Mumbai', 'VJTI Mumbai'), false);
 });
 
+test('rejects partial distinctive-token overlap and mismatched institution types', () => {
+  assert.equal(doesCollegeMatch('Shri Ram College', 'Shri Vaishnav College'), false);
+  assert.equal(doesCollegeMatch('Sardar Patel Institute', 'Sardar Patel College'), false);
+});
+
+test('matches Thakur College with ampersand and Kandivali suffix', () => {
+  assert.equal(
+    doesCollegeMatch(
+      'Thakur College of Engineering and Technology',
+      'Thakur College of Engineering & Technology, Kandivali'
+    ),
+    true
+  );
+});
+
 test('matches IIT Bombay against Indian Institute of Technology Bombay', () => {
   assert.equal(doesCollegeMatch('IIT Bombay', 'Indian Institute of Technology Bombay'), true);
 });
