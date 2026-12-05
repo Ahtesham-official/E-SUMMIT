@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Mail,
@@ -32,8 +32,28 @@ const StudentVerificationModal = ({
   const [fileName, setFileName] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [manualReviewMsg, setManualReviewMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [devOtpHint, setDevOtpHint] = useState('');
+
+  const pollIntervalRef = useRef(null);
+
+  const stopPolling = () => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+      pollIntervalRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen) {
+      stopPolling();
+      setVerifying(false);
+      setManualReviewMsg('');
+    }
+    return () => stopPolling();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -115,6 +135,8 @@ const StudentVerificationModal = ({
     }
     setLoading(true);
     setErrorMsg('');
+    setManualReviewMsg('');
+    stopPolling();
 
     try {
       const res = await apiService.submitStudentIdEvidence(clerkToken, {
@@ -123,11 +145,61 @@ const StudentVerificationModal = ({
         academicYear,
         idCardBase64: fileBase64,
       });
-      onSuccess(res.data?.studentEligibility);
-      onClose();
+
+      const initialEligibility = res.data?.studentEligibility;
+      if (initialEligibility?.status === 'verified') {
+        onSuccess(initialEligibility);
+        onClose();
+        return;
+      }
+
+      setLoading(false);
+      setVerifying(true);
+
+      let attempts = 0;
+      const maxAttempts = 40; // ~2 minutes at 3s intervals
+
+      pollIntervalRef.current = setInterval(async () => {
+        attempts += 1;
+        try {
+          const eligRes = await apiService.getEligibilityStatus(clerkToken);
+          const eligibility = eligRes.data;
+          const status = eligibility?.status;
+
+          if (status === 'verified') {
+            stopPolling();
+            setVerifying(false);
+            onSuccess(eligibility);
+            onClose();
+          } else if (status === 'pending_manual_review') {
+            stopPolling();
+            setVerifying(false);
+            setManualReviewMsg(
+              eligibility?.reason ||
+                'Your Student ID has been sent for manual review by our team. Please check back shortly.'
+            );
+          } else if (status === 'rejected') {
+            stopPolling();
+            setVerifying(false);
+            setErrorMsg(
+              eligibility?.reason ||
+                'Your Student ID verification was rejected. Please try again with a clearer image.'
+            );
+          } else if (attempts >= maxAttempts) {
+            stopPolling();
+            setVerifying(false);
+            setManualReviewMsg(
+              'Verification is taking longer than expected. Your submission has been queued for review.'
+            );
+          }
+        } catch (pollErr) {
+          stopPolling();
+          setVerifying(false);
+          setErrorMsg(pollErr.message || 'Failed to check verification status.');
+        }
+      }, 3000);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to submit student ID verification.');
-    } finally {
       setLoading(false);
     }
   };
@@ -277,6 +349,35 @@ const StudentVerificationModal = ({
                 </div>
               </form>
             )
+          ) : verifying ? (
+            /* Method B: Polling State */
+            <div className="py-10 text-center space-y-4">
+              <Loader2 className="w-10 h-10 text-[#C0202A] animate-spin mx-auto" />
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-[#0E2044]">Verifying your ID...</h3>
+                <p className="text-xs text-gray-600 max-w-xs mx-auto">
+                  We are analyzing your Student ID card. This usually takes a few seconds.
+                </p>
+              </div>
+            </div>
+          ) : manualReviewMsg ? (
+            /* Method B: Sent for Manual Review */
+            <div className="py-6 space-y-4">
+              <div className="p-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl text-xs space-y-1.5">
+                <div className="flex items-center gap-2 font-bold text-sm">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>Sent for Manual Review</span>
+                </div>
+                <p className="leading-relaxed text-amber-800">{manualReviewMsg}</p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full navyBg text-white py-3 rounded-xl font-bold text-xs hover:opacity-95 transition-opacity"
+              >
+                Close
+              </button>
+            </div>
           ) : (
             /* Method B: Student ID Card Upload */
             <form onSubmit={handleSubmitId} className="space-y-4">

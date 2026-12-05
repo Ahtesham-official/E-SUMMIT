@@ -6,15 +6,18 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch index.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "worker": "node workers/verification.worker.js"
   },
   "dependencies": {
     "@clerk/backend": "^2.3.0",
+    "bullmq": "^6.7.12",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "mongoose": "^9.13.1",
     "express-rate-limit": "^8.7.5",
+    "ioredis": "^6.1.1",
+    "mongoose": "^9.13.1",
     "node-fetch": "^3.3.2",
     "rate-limit-redis": "^6.0.2",
     "redis": "^6.4.0"

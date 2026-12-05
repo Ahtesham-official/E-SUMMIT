@@ -17,6 +17,10 @@ const userSchema = new mongoose.Schema(
     konfhubTicketId: { type: String, default: '' },
     orderId: { type: String, default: '' },
     registeredAt: { type: Date },
+    studentEligibility: {
+      type: mongoose.Schema.Types.Mixed,
+      default: { status: 'unverified' },
+    },
   },
   {
     collection: 'users',
@@ -26,6 +30,40 @@ const userSchema = new mongoose.Schema(
 );
 
 export const User = mongoose.models.User || mongoose.model('User', userSchema, 'users');
+
+const verificationSchema = new mongoose.Schema(
+  {
+    verificationId: { type: String, required: true, unique: true, index: true },
+    userId: { type: String, required: true, index: true },
+    userEmail: { type: String, lowercase: true, trim: true, default: '' },
+    userName: { type: String, default: '' },
+    institution: { type: String, required: true },
+    studentIdNumber: { type: String, default: 'NOT-SPECIFIED' },
+    academicYear: { type: String, default: '2026-2027' },
+    status: {
+      type: String,
+      enum: ['processing', 'pending_manual_review', 'approved', 'rejected'],
+      default: 'processing',
+      index: true,
+    },
+    tag: { type: String, default: null },
+    confidenceScore: { type: Number, default: null },
+    flaggedSuspicious: { type: Boolean, default: false },
+    suspicionReason: { type: String, default: null },
+    aiAnalysis: { type: mongoose.Schema.Types.Mixed, default: null },
+    idCardBase64: { type: String, required: true },
+    submittedAt: { type: Date, default: Date.now, index: true },
+    reviewedAt: { type: Date, default: null },
+    reviewNotes: { type: String, default: null },
+  },
+  {
+    collection: 'verifications',
+    timestamps: true,
+  }
+);
+
+export const Verification =
+  mongoose.models.Verification || mongoose.model('Verification', verificationSchema, 'verifications');
 
 export function isDBConnected() {
   return mongoose.connection.readyState === 1;
@@ -122,6 +160,47 @@ export async function upsertPassRegistration({
     );
   } catch (err) {
     console.error('[MongoDB] Failed to update users collection:', err.message);
+    return null;
+  }
+}
+
+export async function getUserStudentEligibility(userId) {
+  if (!isDBConnected() || !userId) return { status: 'unverified' };
+
+  try {
+    const user = await User.findOne({ $or: [{ clerkId: userId }, { userId }] })
+      .select('studentEligibility')
+      .lean();
+    return user?.studentEligibility || { status: 'unverified' };
+  } catch (err) {
+    console.error('[MongoDB] Failed to read user studentEligibility:', err.message);
+    return { status: 'unverified' };
+  }
+}
+
+export async function updateUserStudentEligibility(userId, studentEligibility, email) {
+  if (!isDBConnected() || !userId) return null;
+
+  const normalizedEmail = email ? email.toLowerCase().trim() : '';
+  const filter = normalizedEmail
+    ? { $or: [{ email: normalizedEmail }, { clerkId: userId }, { userId }] }
+    : { $or: [{ clerkId: userId }, { userId }] };
+
+  const setFields = {
+    clerkId: userId,
+    userId,
+    studentEligibility,
+    ...(normalizedEmail ? { email: normalizedEmail } : {}),
+  };
+
+  try {
+    return await User.findOneAndUpdate(
+      filter,
+      { $set: setFields },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+  } catch (err) {
+    console.error('[MongoDB] Failed to update user studentEligibility:', err.message);
     return null;
   }
 }
