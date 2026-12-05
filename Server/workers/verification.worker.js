@@ -52,14 +52,14 @@ async function processVerificationJob(job) {
     return;
   }
 
-  const record = await Verification.findOne({ verificationId });
+  const claimStatuses = job.attemptsMade > 0 ? ['processing', 'analyzing'] : ['processing'];
+  const record = await Verification.findOneAndUpdate(
+    { verificationId, status: { $in: claimStatuses } },
+    { $set: { status: 'analyzing' } },
+    { new: true }
+  );
   if (!record) {
-    console.warn(`[Verification Worker] Verification ${verificationId} not found, skipping.`);
-    return;
-  }
-
-  if (record.status !== 'processing') {
-    console.log(`[Verification Worker] Verification ${verificationId} already has status '${record.status}', skipping.`);
+    console.log(`[Verification Worker] Verification ${verificationId} not found or already claimed/processed, skipping.`);
     return;
   }
 
@@ -74,6 +74,10 @@ async function processVerificationJob(job) {
     );
   } catch (err) {
     if (err?.isRateLimit) {
+      await Verification.updateOne(
+        { verificationId, status: 'analyzing' },
+        { $set: { status: 'processing' } }
+      ).catch(() => {});
       const delayMs = err.retryAfterMs || 10000;
       if (worker) {
         await worker.rateLimit(delayMs);
@@ -179,12 +183,12 @@ async function startWorker() {
       err?.message || err
     );
 
-    if (job && job.attemptsMade >= (job.opts?.attempts || 3)) {
+    if (job && job.attemptsMade >= (job.opts?.attempts || 5)) {
       const { verificationId } = job.data || {};
       if (verificationId) {
         try {
           const record = await Verification.findOne({ verificationId });
-          if (record && record.status === 'processing') {
+          if (record && (record.status === 'processing' || record.status === 'analyzing')) {
             await markPendingManualReview(record, {
               tag: 'suspicious',
               confidenceScore: 0,

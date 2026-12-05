@@ -42,7 +42,7 @@ const verificationSchema = new mongoose.Schema(
     academicYear: { type: String, default: '2026-2027' },
     status: {
       type: String,
-      enum: ['processing', 'pending_manual_review', 'approved', 'rejected'],
+      enum: ['processing', 'analyzing', 'pending_manual_review', 'approved', 'rejected'],
       default: 'processing',
       index: true,
     },
