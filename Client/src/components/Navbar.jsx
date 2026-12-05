@@ -3,7 +3,7 @@ import '../index.css'
 import { gsap } from 'gsap'
 import { useAuth } from '../context/AuthContext'
 import { useClerk } from '@clerk/react'
-import { LogIn, LogOut, ChevronDown, User, ShieldCheck } from 'lucide-react'
+import { LogIn, LogOut, ChevronDown, User, ShieldCheck, Ticket } from 'lucide-react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 
 const Navbar = ({ animate, onRegisterClick }) => {
@@ -147,6 +147,13 @@ const Navbar = ({ animate, onRegisterClick }) => {
                   <p className="text-sm font-semibold text-[#0E2044] truncate mt-0.5">{currentUserName}</p>
                   <p className="text-xs text-gray-500 truncate">{currentUserEmail}</p>
                 </div>
+                <Link
+                  to="/my-tickets"
+                  onClick={() => setUserDropOpen(false)}
+                  className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-[#0E2044] hover:bg-gray-50 transition-colors"
+                >
+                  <Ticket className="w-4 h-4 text-[#C0202A]" /> My Passes
+                </Link>
                 <button
                   onClick={() => { openUserProfile(); setUserDropOpen(false) }}
                   className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-[#0E2044] hover:bg-gray-50 transition-colors"
@@ -246,6 +253,13 @@ const Navbar = ({ animate, onRegisterClick }) => {
                 </div>
                 <span className="font-semibold text-[#0E2044]">{currentUserName}</span>
               </div>
+              <Link
+                to="/my-tickets"
+                className="flex items-center gap-2 text-[#0E2044] font-semibold text-sm border border-gray-200 px-4 py-2 rounded-lg hover:bg-white/60 transition-colors"
+                onClick={() => setMenuOpen(false)}
+              >
+                <Ticket className="w-4 h-4 text-[#C0202A]" /> My Passes
+              </Link>
               <button
                 onClick={() => { logout(); setMenuOpen(false) }}
                 className="flex items-center gap-2 text-red-600 font-semibold text-sm border border-red-200 px-4 py-2 rounded-lg hover:bg-red-50 transition-colors"
