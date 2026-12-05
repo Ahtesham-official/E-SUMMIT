@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useCallback, useEffect, useRef } from 'react';
 import { useUser, useClerk, useAuth as useClerkAuth } from '@clerk/react';
 import { apiService } from '../services/api';
 
@@ -57,13 +57,13 @@ export const AuthProvider = ({ children }) => {
    * Returns a fresh Clerk session JWT to attach to backend requests.
    * Uses skipCache when needed to prevent expired tokens.
    */
-  const getClerkToken = async (options = {}) => {
+  const getClerkToken = useCallback(async (options = {}) => {
     try {
       return await getToken(options);
     } catch {
       return null;
     }
-  };
+  }, [getToken]);
 
   return (
     <AuthContext.Provider value={{
