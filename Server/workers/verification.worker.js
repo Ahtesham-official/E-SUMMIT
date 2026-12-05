@@ -7,6 +7,7 @@ import { analyzeStudentIdWithGroq } from '../services/ocr.js';
 import { doesCollegeMatch } from '../services/collegeMatch.js';
 
 const GROQ_RPM_LIMIT = Number(process.env.GROQ_RPM_LIMIT) || 20;
+let worker = null;
 
 async function markPendingManualReview(record, { tag, confidenceScore, reason, aiAnalysis = null }) {
   const now = new Date();
@@ -64,11 +65,23 @@ async function processVerificationJob(job) {
 
   console.log(`[Verification Worker] Processing ${verificationId} for user ${record.userId}...`);
 
-  const ocrResult = await analyzeStudentIdWithGroq(
-    record.idCardBase64,
-    record.institution,
-    record.studentIdNumber
-  );
+  let ocrResult;
+  try {
+    ocrResult = await analyzeStudentIdWithGroq(
+      record.idCardBase64,
+      record.institution,
+      record.studentIdNumber
+    );
+  } catch (err) {
+    if (err?.isRateLimit) {
+      const delayMs = err.retryAfterMs || 10000;
+      if (worker) {
+        await worker.rateLimit(delayMs);
+      }
+      throw Worker.RateLimitError();
+    }
+    throw err;
+  }
 
   const tag = ocrResult.tag || (ocrResult.isSuspicious ? 'suspicious' : 'genuine');
   const confidenceScore = typeof ocrResult.confidenceScore === 'number' ? ocrResult.confidenceScore : 0.5;
@@ -146,7 +159,7 @@ async function startWorker() {
     process.exit(1);
   }
 
-  const worker = new Worker('student-verification', processVerificationJob, {
+  worker = new Worker('student-verification', processVerificationJob, {
     connection: redisConnection,
     concurrency: 3,
     limiter: {
