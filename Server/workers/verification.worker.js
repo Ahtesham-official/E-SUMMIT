@@ -52,9 +52,15 @@ async function processVerificationJob(job) {
     return;
   }
 
-  const claimStatuses = job.attemptsMade > 0 ? ['processing', 'analyzing'] : ['processing'];
+  const staleAnalyzingCutoff = new Date(Date.now() - 90000);
   const record = await Verification.findOneAndUpdate(
-    { verificationId, status: { $in: claimStatuses } },
+    {
+      verificationId,
+      $or: [
+        { status: 'processing' },
+        { status: 'analyzing', updatedAt: { $lt: staleAnalyzingCutoff } },
+      ],
+    },
     { $set: { status: 'analyzing' } },
     { new: true }
   );
