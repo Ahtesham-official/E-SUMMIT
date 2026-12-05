@@ -80,6 +80,17 @@ async function processVerificationJob(job) {
     );
   } catch (err) {
     if (err?.isRateLimit) {
+      const submittedAtMs = record.submittedAt ? new Date(record.submittedAt).getTime() : Date.now();
+      if (Date.now() - submittedAtMs > 10 * 60 * 1000) {
+        await markPendingManualReview(record, {
+          tag: 'suspicious',
+          confidenceScore: 0,
+          reason: 'Automated OCR rate-limited for over 10 minutes. Sent for manual review.',
+        });
+        console.warn(`[Verification Worker] ${verificationId} routed to pending_manual_review after >10m of 429 rate limits.`);
+        return;
+      }
+
       await Verification.updateOne(
         { verificationId, status: 'analyzing' },
         { $set: { status: 'processing' } }
