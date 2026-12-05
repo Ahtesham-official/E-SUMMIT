@@ -23,7 +23,7 @@ redisConnection.on('error', (err) => {
 export const verificationQueue = new Queue('student-verification', {
   connection: redisConnection,
   defaultJobOptions: {
-    attempts: 3,
+    attempts: 5,
     backoff: {
       type: 'exponential',
       delay: 5000,
