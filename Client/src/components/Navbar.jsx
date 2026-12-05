@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useClerk } from '@clerk/react'
 import { LogIn, LogOut, ChevronDown, User, ShieldCheck, Ticket } from 'lucide-react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { prefetchTeam } from '../services/teamStore'
 
 const Navbar = ({ animate, onRegisterClick }) => {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -100,7 +101,13 @@ const Navbar = ({ animate, onRegisterClick }) => {
       <div className="hidden md:flex items-center gap-6 lg:gap-8 navy font-[500] text-sm">
         {links.map(link => (
           link.href.startsWith('/') && !link.href.includes('#') ? (
-            <Link key={link.label} to={link.href} className="hover:text-red-600 transition-colors">
+            <Link
+              key={link.label}
+              to={link.href}
+              onMouseEnter={link.href === '/team' ? prefetchTeam : undefined}
+              onFocus={link.href === '/team' ? prefetchTeam : undefined}
+              className="hover:text-red-600 transition-colors"
+            >
               {link.label}
             </Link>
           ) : (
