@@ -762,9 +762,11 @@ app.post('/api/eligibility/student-id', async (req, res) => {
       return res.status(503).json({ success: false, message: 'Database unavailable. Please try again shortly.' });
     }
 
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
     const activeVerification = await Verification.findOne({
       userId: clerkUser.id,
       status: { $in: ['processing', 'analyzing'] },
+      updatedAt: { $gte: tenMinutesAgo },
     })
       .select('verificationId status')
       .lean();
