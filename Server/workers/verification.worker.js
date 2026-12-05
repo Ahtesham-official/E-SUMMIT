@@ -162,6 +162,7 @@ async function startWorker() {
   worker = new Worker('student-verification', processVerificationJob, {
     connection: redisConnection,
     concurrency: 3,
+    lockDuration: 60000,
     limiter: {
       max: GROQ_RPM_LIMIT,
       duration: 60000,

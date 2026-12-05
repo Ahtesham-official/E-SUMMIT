@@ -107,6 +107,9 @@ Respond strictly in valid JSON format only. No markdown, no code fences, no expl
   console.log(`[Groq OCR] Sending analysis request using model: ${GROQ_OCR_MODEL}`);
 
   let response;
+  let data;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
   try {
     response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
@@ -114,14 +117,21 @@ Respond strictly in valid JSON format only. No markdown, no code fences, no expl
         'Authorization': `Bearer ${GROQ_API_KEY}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(requestBody)
+      body: JSON.stringify(requestBody),
+      signal: controller.signal
     });
+    data = await response.json().catch(() => ({}));
   } catch (networkErr) {
+    if (networkErr?.name === 'AbortError') {
+      const timeoutErr = new Error('Groq OCR request timed out after 30000ms');
+      console.error('[Groq OCR] Request timeout (will retry):', timeoutErr.message);
+      throw timeoutErr;
+    }
     console.error('[Groq OCR] Network/Fetch exception (will retry):', networkErr.message);
     throw networkErr;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     const errMsg = data?.error?.message || `Groq API responded with status ${response.status}`;
