@@ -6,6 +6,8 @@ import { redisConnection } from '../queues/verification.queue.js';
 import { analyzeStudentIdWithGroq } from '../services/ocr.js';
 import { doesCollegeMatch } from '../services/collegeMatch.js';
 
+const GROQ_RPM_LIMIT = Number(process.env.GROQ_RPM_LIMIT) || 20;
+
 async function markPendingManualReview(record, { tag, confidenceScore, reason, aiAnalysis = null }) {
   const now = new Date();
   await Verification.updateOne(
@@ -147,6 +149,10 @@ async function startWorker() {
   const worker = new Worker('student-verification', processVerificationJob, {
     connection: redisConnection,
     concurrency: 3,
+    limiter: {
+      max: GROQ_RPM_LIMIT,
+      duration: 60000,
+    },
   });
 
   worker.on('completed', (job) => {
