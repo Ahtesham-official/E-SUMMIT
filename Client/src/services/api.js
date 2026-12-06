@@ -44,6 +44,7 @@ export const apiService = {
 
   // ── Tickets Catalogue ───────────────────────────────────────────────────
   getTickets: (token) => request('/tickets', { method: 'GET', token }),
+  getMyTickets: (token) => request('/my-tickets', { method: 'GET', token }),
 
   // ── Student Eligibility ─────────────────────────────────────────────────
   getEligibilityStatus: (token) => request('/eligibility/me', { method: 'GET', token }),

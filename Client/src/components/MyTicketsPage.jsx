@@ -6,43 +6,40 @@ import { Ticket as TicketIcon, Calendar, MapPin, CheckCircle, Clock, ArrowLeft, 
 import { useNavigate } from 'react-router-dom';
 
 const MyTicketsPage = () => {
-  const { user } = useAuth();
+  const {
+    isSignedIn,
+    isLoaded,
+    currentUserEmail,
+    currentUserName,
+    isTCETStudent,
+    getClerkToken,
+  } = useAuth();
   const navigate = useNavigate();
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!isLoaded) return;
     fetchTickets();
-  }, [user]);
+  }, [isLoaded, isSignedIn, currentUserEmail]);
 
   const fetchTickets = async () => {
     setLoading(true);
     try {
-      if (user) {
-        const res = await apiService.getMyTickets();
-        if (res.data?.data) {
-          setTickets(res.data.data);
+      if (isSignedIn) {
+        const token = await getClerkToken();
+        if (token) {
+          const res = await apiService.getMyTickets(token);
+          if (Array.isArray(res.data?.data)) {
+            setTickets(res.data.data);
+          }
         }
+      } else {
+        setTickets([]);
       }
     } catch (err) {
-      console.warn('Backend ticket fetch failed, using fallback mode:', err.message);
-      // Demo ticket fallback if no ticket in DB yet
-      if (user) {
-        setTickets([
-          {
-            _id: 'tkt_demo_1',
-            ticketId: 'TKT-TCET-2027-PASS',
-            qrToken: 'ESUMMIT-DEMO-TOKEN-' + (user._id || '123'),
-            status: 'active',
-            issuedAt: new Date().toISOString(),
-            eventId: {
-              title: "E-SUMMIT '27: IDEAS. PEOPLE. IMPACT.",
-              date: '2027-01-21',
-              venue: 'TCET, Mumbai'
-            }
-          }
-        ]);
-      }
+      console.warn('Backend ticket fetch failed:', err.message);
+      setTickets([]);
     } finally {
       setLoading(false);
     }
@@ -101,7 +98,7 @@ const MyTicketsPage = () => {
                   <div className="space-y-1 z-10">
                     <div className="flex items-center gap-2">
                       <span className="px-3 py-1 bg-red-600/30 text-red-200 border border-red-500/40 text-xs font-bold uppercase rounded-full tracking-wider">
-                        {user?.isTCET ? 'TCET FREE PASS' : 'DELEGATE PASS'}
+                        {tkt.passName || (isTCETStudent ? 'TCET FREE PASS' : 'DELEGATE PASS')}
                       </span>
                       <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full ${
                         tkt.status === 'active' ? 'bg-green-500/20 text-green-300 border border-green-400/40' : 'bg-gray-500/20 text-gray-300'
@@ -125,8 +122,8 @@ const MyTicketsPage = () => {
                   <div className="space-y-4 w-full md:w-1/2">
                     <div>
                       <span className="text-xs font-bold text-gray-400 uppercase tracking-widest block">DELEGATE NAME</span>
-                      <h3 className="text-xl font-bold text-[#0E2044]">{user?.name || 'Registered Delegate'}</h3>
-                      <p className="text-xs text-gray-500">{user?.email}</p>
+                      <h3 className="text-xl font-bold text-[#0E2044]">{currentUserName || 'Registered Delegate'}</h3>
+                      <p className="text-xs text-gray-500">{currentUserEmail}</p>
                     </div>
 
                     <div className="space-y-2 text-xs sm:text-sm text-gray-700 font-medium">
