@@ -195,14 +195,14 @@ const SMTP_FROM = process.env.SMTP_FROM || (SMTP_USER ? `TCET E-Summit '27 <${SM
 const mailTransporter =
   SMTP_USER && SMTP_PASS
     ? nodemailer.createTransport({
-        host: SMTP_HOST,
-        port: SMTP_PORT,
-        secure: SMTP_PORT === 465,
-        auth: {
-          user: SMTP_USER,
-          pass: SMTP_PASS,
-        },
-      })
+      host: SMTP_HOST,
+      port: SMTP_PORT,
+      secure: SMTP_PORT === 465,
+      auth: {
+        user: SMTP_USER,
+        pass: SMTP_PASS,
+      },
+    })
     : null;
 
 // ── Clerk backend client ──────────────────────────────────────────────────────
@@ -686,23 +686,59 @@ app.post('/api/eligibility/email/start', otpLimiter, async (req, res) => {
       institution: collegeName || domain
     });
 
-    if (mailTransporter) {
+    const brevoApiKey = process.env.BREVO_API_KEY || '';
+    const brevoSenderEmail = process.env.BREVO_SENDER_EMAIL || SMTP_USER || 'edictcetmumbai@gmail.com';
+    const brevoSenderName = process.env.BREVO_SENDER_NAME || "TCET E-Summit '27";
+    const otpSubject = "Your E-Summit '27 Student Verification OTP";
+    const otpText = `Your E-Summit '27 student verification OTP is ${otp}. It is valid for 10 minutes.`;
+    const otpHtml = `
+      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
+        <h2 style="color: #0E2044; margin-top: 0;">TCET E-Summit '27</h2>
+        <p style="color: #374151; font-size: 14px;">Use the OTP below to verify your institutional email (<strong>${emailNorm}</strong>) and unlock student-discounted passes:</p>
+        <div style="background: #F7F6F7; border-radius: 10px; padding: 16px; text-align: center; margin: 20px 0;">
+          <span style="font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #C0202A;">${otp}</span>
+        </div>
+        <p style="color: #6b7280; font-size: 12px; margin-bottom: 0;">This OTP expires in 10 minutes. If you didn't request this, you can safely ignore this email.</p>
+      </div>
+    `;
+
+    if (brevoApiKey) {
+      try {
+        const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: {
+            'api-key': brevoApiKey,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            sender: { name: brevoSenderName, email: brevoSenderEmail },
+            to: [{ email: emailNorm }],
+            subject: otpSubject,
+            textContent: otpText,
+            htmlContent: otpHtml,
+          }),
+        });
+        if (!brevoRes.ok) {
+          const errBody = await brevoRes.text().catch(() => '');
+          throw new Error(`Brevo ${brevoRes.status}: ${errBody}`);
+        }
+      } catch (mailErr) {
+        console.error('[Brevo] Failed to send OTP email:', mailErr.message);
+        emailOtpStore.delete(emailNorm);
+        return res.status(502).json({
+          success: false,
+          message: 'Failed to send verification email. Please try again later.',
+        });
+      }
+    } else if (mailTransporter) {
       try {
         await mailTransporter.sendMail({
           from: SMTP_FROM,
           to: emailNorm,
-          subject: "Your E-Summit '27 Student Verification OTP",
-          text: `Your E-Summit '27 student verification OTP is ${otp}. It is valid for 10 minutes.`,
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
-              <h2 style="color: #0E2044; margin-top: 0;">TCET E-Summit '27</h2>
-              <p style="color: #374151; font-size: 14px;">Use the OTP below to verify your institutional email (<strong>${emailNorm}</strong>) and unlock student-discounted passes:</p>
-              <div style="background: #F7F6F7; border-radius: 10px; padding: 16px; text-align: center; margin: 20px 0;">
-                <span style="font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #C0202A;">${otp}</span>
-              </div>
-              <p style="color: #6b7280; font-size: 12px; margin-bottom: 0;">This OTP expires in 10 minutes. If you didn't request this, you can safely ignore this email.</p>
-            </div>
-          `,
+          subject: otpSubject,
+          text: otpText,
+          html: otpHtml,
         });
       } catch (mailErr) {
         console.error('[Nodemailer] Failed to send OTP email:', mailErr.message);
@@ -713,7 +749,7 @@ app.post('/api/eligibility/email/start', otpLimiter, async (req, res) => {
         });
       }
     } else {
-      console.warn(`[STUDENT VERIFICATION OTP] SMTP_USER/SMTP_PASS not set. OTP for ${emailNorm}: ${otp}`);
+      console.warn(`[STUDENT VERIFICATION OTP] BREVO_API_KEY / SMTP not set. OTP for ${emailNorm}: ${otp}`);
       if (process.env.NODE_ENV === 'production') {
         emailOtpStore.delete(emailNorm);
         return res.status(500).json({
