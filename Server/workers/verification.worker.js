@@ -70,8 +70,12 @@ async function processVerificationJob(job) {
     { new: true }
   );
   if (!record) {
-    console.log(`[Verification Worker] Verification ${verificationId} not found or already claimed/processed, skipping.`);
-    return;
+    const existing = await Verification.findOne({ verificationId }).select('status').lean();
+    if (!existing || ['approved', 'rejected', 'pending_manual_review'].includes(existing.status)) {
+      console.log(`[Verification Worker] Verification ${verificationId} not found or already finalized, skipping.`);
+      return;
+    }
+    throw new Error('verification still in progress, will retry');
   }
 
   console.log(`[Verification Worker] Processing ${verificationId} for user ${record.userId}...`);
