@@ -1,5 +1,18 @@
 import fetch from 'node-fetch';
 
+function parseRetryAfterMs(headerVal, defaultMs = 10000) {
+  if (!headerVal) return defaultMs;
+  const seconds = Number(headerVal);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.ceil(seconds * 1000);
+  }
+  const dateMs = Date.parse(headerVal);
+  if (!Number.isNaN(dateMs)) {
+    return Math.max(0, dateMs - Date.now());
+  }
+  return defaultMs;
+}
+
 /**
  * Run Groq Multimodal OCR & AI Document Forensic analysis on a student ID card.
  * Throws on transient errors (network failures, HTTP 429, 5xx) so callers/BullMQ can retry.
@@ -94,6 +107,9 @@ Respond strictly in valid JSON format only. No markdown, no code fences, no expl
   console.log(`[Groq OCR] Sending analysis request using model: ${GROQ_OCR_MODEL}`);
 
   let response;
+  let data;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
   try {
     response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
@@ -101,20 +117,36 @@ Respond strictly in valid JSON format only. No markdown, no code fences, no expl
         'Authorization': `Bearer ${GROQ_API_KEY}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(requestBody)
+      body: JSON.stringify(requestBody),
+      signal: controller.signal
     });
+    data = await response.json().catch(() => ({}));
   } catch (networkErr) {
+    if (networkErr?.name === 'AbortError') {
+      const timeoutErr = new Error('Groq OCR request timed out after 30000ms');
+      console.error('[Groq OCR] Request timeout (will retry):', timeoutErr.message);
+      throw timeoutErr;
+    }
     console.error('[Groq OCR] Network/Fetch exception (will retry):', networkErr.message);
     throw networkErr;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     const errMsg = data?.error?.message || `Groq API responded with status ${response.status}`;
 
-    // Throw on transient errors (429 rate limit or 5xx server errors) so BullMQ retries
-    if (response.status === 429 || response.status >= 500) {
+    if (response.status === 429) {
+      const retryAfterMs = parseRetryAfterMs(response.headers.get('retry-after'), 10000);
+      console.warn(`[Groq OCR] Rate limited (429): ${errMsg}. Retry-After: ${retryAfterMs}ms`);
+      const rateLimitErr = new Error(`Groq OCR rate limited (429): ${errMsg}`);
+      rateLimitErr.isRateLimit = true;
+      rateLimitErr.retryAfterMs = retryAfterMs;
+      throw rateLimitErr;
+    }
+
+    // Throw on 5xx server errors so BullMQ retries
+    if (response.status >= 500) {
       console.warn(`[Groq OCR] Transient API Error (${response.status}): ${errMsg}`);
       throw new Error(`Groq OCR transient error (${response.status}): ${errMsg}`);
     }

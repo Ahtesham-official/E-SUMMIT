@@ -762,6 +762,23 @@ app.post('/api/eligibility/student-id', async (req, res) => {
       return res.status(503).json({ success: false, message: 'Database unavailable. Please try again shortly.' });
     }
 
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+    const activeVerification = await Verification.findOne({
+      userId: clerkUser.id,
+      status: { $in: ['processing', 'analyzing'] },
+      updatedAt: { $gte: tenMinutesAgo },
+    })
+      .select('verificationId status')
+      .lean();
+
+    if (activeVerification) {
+      return res.status(409).json({
+        success: false,
+        message: 'A student ID verification is already in progress for your account.',
+        verificationId: activeVerification.verificationId,
+      });
+    }
+
     const email = getPrimaryEmail(clerkUser) || 'unknown@domain.com';
     const userName = clerkUser.fullName || clerkUser.firstName || email.split('@')[0];
     const verificationId = 'VER-' + crypto.randomBytes(5).toString('hex').toUpperCase();

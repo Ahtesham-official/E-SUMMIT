@@ -6,6 +6,9 @@ import { redisConnection } from '../queues/verification.queue.js';
 import { analyzeStudentIdWithGroq } from '../services/ocr.js';
 import { doesCollegeMatch } from '../services/collegeMatch.js';
 
+const GROQ_RPM_LIMIT = Number(process.env.GROQ_RPM_LIMIT) || 20;
+let worker = null;
+
 async function markPendingManualReview(record, { tag, confidenceScore, reason, aiAnalysis = null }) {
   const now = new Date();
   await Verification.updateOne(
@@ -49,24 +52,57 @@ async function processVerificationJob(job) {
     return;
   }
 
-  const record = await Verification.findOne({ verificationId });
+  const staleAnalyzingCutoff = new Date(Date.now() - 90000);
+  const record = await Verification.findOneAndUpdate(
+    {
+      verificationId,
+      $or: [
+        { status: 'processing' },
+        { status: 'analyzing', updatedAt: { $lt: staleAnalyzingCutoff } },
+      ],
+    },
+    { $set: { status: 'analyzing' } },
+    { new: true }
+  );
   if (!record) {
-    console.warn(`[Verification Worker] Verification ${verificationId} not found, skipping.`);
-    return;
-  }
-
-  if (record.status !== 'processing') {
-    console.log(`[Verification Worker] Verification ${verificationId} already has status '${record.status}', skipping.`);
+    console.log(`[Verification Worker] Verification ${verificationId} not found or already claimed/processed, skipping.`);
     return;
   }
 
   console.log(`[Verification Worker] Processing ${verificationId} for user ${record.userId}...`);
 
-  const ocrResult = await analyzeStudentIdWithGroq(
-    record.idCardBase64,
-    record.institution,
-    record.studentIdNumber
-  );
+  let ocrResult;
+  try {
+    ocrResult = await analyzeStudentIdWithGroq(
+      record.idCardBase64,
+      record.institution,
+      record.studentIdNumber
+    );
+  } catch (err) {
+    if (err?.isRateLimit) {
+      const submittedAtMs = record.submittedAt ? new Date(record.submittedAt).getTime() : Date.now();
+      if (Date.now() - submittedAtMs > 10 * 60 * 1000) {
+        await markPendingManualReview(record, {
+          tag: 'suspicious',
+          confidenceScore: 0,
+          reason: 'Automated OCR rate-limited for over 10 minutes. Sent for manual review.',
+        });
+        console.warn(`[Verification Worker] ${verificationId} routed to pending_manual_review after >10m of 429 rate limits.`);
+        return;
+      }
+
+      await Verification.updateOne(
+        { verificationId, status: 'analyzing' },
+        { $set: { status: 'processing' } }
+      ).catch(() => {});
+      const delayMs = err.retryAfterMs || 10000;
+      if (worker) {
+        await worker.rateLimit(delayMs);
+      }
+      throw Worker.RateLimitError();
+    }
+    throw err;
+  }
 
   const tag = ocrResult.tag || (ocrResult.isSuspicious ? 'suspicious' : 'genuine');
   const confidenceScore = typeof ocrResult.confidenceScore === 'number' ? ocrResult.confidenceScore : 0.5;
@@ -144,9 +180,14 @@ async function startWorker() {
     process.exit(1);
   }
 
-  const worker = new Worker('student-verification', processVerificationJob, {
+  worker = new Worker('student-verification', processVerificationJob, {
     connection: redisConnection,
     concurrency: 3,
+    lockDuration: 60000,
+    limiter: {
+      max: GROQ_RPM_LIMIT,
+      duration: 60000,
+    },
   });
 
   worker.on('completed', (job) => {
@@ -159,12 +200,12 @@ async function startWorker() {
       err?.message || err
     );
 
-    if (job && job.attemptsMade >= (job.opts?.attempts || 3)) {
+    if (job && job.attemptsMade >= (job.opts?.attempts || 5)) {
       const { verificationId } = job.data || {};
       if (verificationId) {
         try {
           const record = await Verification.findOne({ verificationId });
-          if (record && record.status === 'processing') {
+          if (record && (record.status === 'processing' || record.status === 'analyzing')) {
             await markPendingManualReview(record, {
               tag: 'suspicious',
               confidenceScore: 0,
