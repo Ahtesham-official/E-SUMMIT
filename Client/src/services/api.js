@@ -111,6 +111,12 @@ export const apiService = {
       token,
     }),
 
+  getMyTickets: (token) =>
+    request('/my-tickets', {
+      method: 'GET',
+      token,
+    }),
+
   // ── Legacy Registrations ────────────────────────────────────────────────
   registerForEvent: (clerkToken) =>
     request('/registrations', {

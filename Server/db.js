@@ -31,6 +31,39 @@ const userSchema = new mongoose.Schema(
 
 export const User = mongoose.models.User || mongoose.model('User', userSchema, 'users');
 
+const passRegistrationSchema = new mongoose.Schema(
+  {
+    userId: { type: String, default: '', index: true },
+    email: { type: String, required: true, lowercase: true, trim: true, index: true },
+    userName: { type: String, default: '' },
+    ticketSlug: { type: String, required: true },
+    ticketName: { type: String, default: '' },
+    konfhubTicketId: { type: String, default: '' },
+    orderId: { type: String, default: '' },
+    price: { type: Number, default: 0 },
+    currency: { type: String, default: 'INR' },
+    status: {
+      type: String,
+      enum: ['pending', 'registered', 'failed'],
+      default: 'pending',
+      index: true,
+    },
+    source: { type: String, default: '' },
+    konfhubData: { type: mongoose.Schema.Types.Mixed, default: null },
+    registeredAt: { type: Date, default: null },
+  },
+  {
+    collection: 'passregistrations',
+    timestamps: true,
+  }
+);
+
+passRegistrationSchema.index({ email: 1, ticketSlug: 1 }, { unique: true });
+
+export const PassRegistration =
+  mongoose.models.PassRegistration ||
+  mongoose.model('PassRegistration', passRegistrationSchema, 'passregistrations');
+
 const verificationSchema = new mongoose.Schema(
   {
     verificationId: { type: String, required: true, unique: true, index: true },
@@ -128,39 +161,127 @@ export async function upsertPassRegistration({
   ticketName,
   konfhubTicketId,
   orderId,
+  price = 0,
+  currency = 'INR',
   status = 'registered',
+  source = '',
+  konfhubData = null,
 }) {
   if (!isDBConnected() || !userEmail || !ticketSlug) return null;
 
   const normalizedEmail = userEmail.toLowerCase().trim();
   const isRegistered = status === 'registered';
-
-  const update = {
+  const registeredAt = isRegistered ? new Date() : null;
+  const passUpdate = {
     email: normalizedEmail,
-    isRegistered,
-    passStatus: status,
-    registeredPass: ticketName,
-    registeredPassSlug: ticketSlug,
-    ...(userId ? { clerkId: userId, userId } : {}),
-    ...(userName ? { name: userName } : {}),
+    ticketSlug,
+    status,
+    price,
+    currency,
+    source,
+    konfhubData,
+    registeredAt,
+    ...(userId ? { userId } : {}),
+    ...(userName ? { userName } : {}),
+    ...(ticketName ? { ticketName } : {}),
     ...(konfhubTicketId ? { konfhubTicketId: String(konfhubTicketId) } : {}),
     ...(orderId ? { orderId } : {}),
-    ...(isRegistered ? { registeredAt: new Date() } : {}),
   };
-
-  const filter = userId
+  const passFilter = userId
+    ? { $or: [{ email: normalizedEmail, ticketSlug }, { userId, ticketSlug }] }
+    : { email: normalizedEmail, ticketSlug };
+  const userFilter = userId
     ? { $or: [{ email: normalizedEmail }, { clerkId: userId }, { userId }] }
     : { email: normalizedEmail };
 
+  let registration;
   try {
-    return await User.findOneAndUpdate(
-      filter,
-      { $set: update },
+    registration = await PassRegistration.findOneAndUpdate(
+      passFilter,
+      { $set: passUpdate },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
   } catch (err) {
-    console.error('[MongoDB] Failed to update users collection:', err.message);
+    console.error('[MongoDB] Failed to save pass registration:', err.message);
     return null;
+  }
+
+  try {
+    await User.findOneAndUpdate(
+      userFilter,
+      {
+        $set: {
+          email: normalizedEmail,
+          isRegistered,
+          passStatus: status,
+          registeredPass: ticketName,
+          registeredPassSlug: ticketSlug,
+          ...(userId ? { clerkId: userId, userId } : {}),
+          ...(userName ? { name: userName } : {}),
+          ...(konfhubTicketId ? { konfhubTicketId: String(konfhubTicketId) } : {}),
+          ...(orderId ? { orderId } : {}),
+          ...(isRegistered ? { registeredAt } : {}),
+        },
+        $setOnInsert: {
+          studentEligibility: { status: 'unverified' },
+        },
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+  } catch (err) {
+    console.error('[MongoDB] Pass saved but failed to update user summary:', err.message);
+  }
+
+  return registration;
+}
+
+export async function getUserPassRegistrations({ userId, email }) {
+  if (!isDBConnected()) return null;
+
+  const normalizedEmail = email ? email.toLowerCase().trim() : '';
+  const identities = [
+    ...(userId ? [{ userId }] : []),
+    ...(normalizedEmail ? [{ email: normalizedEmail }] : []),
+  ];
+  if (identities.length === 0) return [];
+
+  try {
+    const registrations = await PassRegistration.find({
+      status: 'registered',
+      $or: identities,
+    })
+      .sort({ registeredAt: -1 })
+      .lean();
+
+    const legacyUser = await User.findOne({ $or: identities })
+      .select('email userId clerkId name isRegistered passStatus registeredPass registeredPassSlug konfhubTicketId orderId registeredAt')
+      .lean();
+    if (
+      legacyUser?.isRegistered &&
+      legacyUser.passStatus === 'registered' &&
+      legacyUser.registeredPassSlug &&
+      !registrations.some((registration) => registration.ticketSlug === legacyUser.registeredPassSlug)
+    ) {
+      registrations.push({
+        _id: `legacy-${legacyUser.registeredPassSlug}`,
+        userId: legacyUser.userId || legacyUser.clerkId || userId || '',
+        email: legacyUser.email || normalizedEmail,
+        userName: legacyUser.name || '',
+        ticketSlug: legacyUser.registeredPassSlug,
+        ticketName: legacyUser.registeredPass || '',
+        konfhubTicketId: legacyUser.konfhubTicketId || '',
+        orderId: legacyUser.orderId || '',
+        price: null,
+        currency: '',
+        status: 'registered',
+        registeredAt: legacyUser.registeredAt || null,
+      });
+    }
+
+    return registrations;
+  } catch (err) {
+    console.error('[MongoDB] Failed to read registered passes:', err.message);
+    throw err;
   }
 }
 
