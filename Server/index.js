@@ -22,6 +22,7 @@ import { enqueueVerificationJob } from './queues/verification.queue.js';
 import { createClient } from 'redis';
 import rateLimit from 'express-rate-limit';
 import { RedisStore } from 'rate-limit-redis';
+import nodemailer from 'nodemailer';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -183,6 +184,26 @@ function cacheMiddleware(keyBuilder, ttlSeconds = 60) {
     }
   };
 }
+
+// ── Nodemailer SMTP Transporter (for Student Email OTP) ─────────────────────
+const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
+const SMTP_PORT = Number(process.env.SMTP_PORT || 587);
+const SMTP_USER = process.env.SMTP_USER || '';
+const SMTP_PASS = process.env.SMTP_PASS || '';
+const SMTP_FROM = process.env.SMTP_FROM || (SMTP_USER ? `TCET E-Summit '27 <${SMTP_USER}>` : 'tcetedic@tcetmumbai.in');
+
+const mailTransporter =
+  SMTP_USER && SMTP_PASS
+    ? nodemailer.createTransport({
+        host: SMTP_HOST,
+        port: SMTP_PORT,
+        secure: SMTP_PORT === 465,
+        auth: {
+          user: SMTP_USER,
+          pass: SMTP_PASS,
+        },
+      })
+    : null;
 
 // ── Clerk backend client ──────────────────────────────────────────────────────
 const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
@@ -665,15 +686,47 @@ app.post('/api/eligibility/email/start', otpLimiter, async (req, res) => {
       institution: collegeName || domain
     });
 
-    // In a live SMTP environment, send mail via nodemailer.
-    // For seamless testing and guaranteed delivery:
-    console.log(`[STUDENT VERIFICATION OTP] Sent OTP ${otp} to ${emailNorm} for user ${clerkUser.id}`);
+    if (mailTransporter) {
+      try {
+        await mailTransporter.sendMail({
+          from: SMTP_FROM,
+          to: emailNorm,
+          subject: "Your E-Summit '27 Student Verification OTP",
+          text: `Your E-Summit '27 student verification OTP is ${otp}. It is valid for 10 minutes.`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px;">
+              <h2 style="color: #0E2044; margin-top: 0;">TCET E-Summit '27</h2>
+              <p style="color: #374151; font-size: 14px;">Use the OTP below to verify your institutional email (<strong>${emailNorm}</strong>) and unlock student-discounted passes:</p>
+              <div style="background: #F7F6F7; border-radius: 10px; padding: 16px; text-align: center; margin: 20px 0;">
+                <span style="font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #C0202A;">${otp}</span>
+              </div>
+              <p style="color: #6b7280; font-size: 12px; margin-bottom: 0;">This OTP expires in 10 minutes. If you didn't request this, you can safely ignore this email.</p>
+            </div>
+          `,
+        });
+      } catch (mailErr) {
+        console.error('[Nodemailer] Failed to send OTP email:', mailErr.message);
+        emailOtpStore.delete(emailNorm);
+        return res.status(502).json({
+          success: false,
+          message: 'Failed to send verification email. Please try again later.',
+        });
+      }
+    } else {
+      console.warn(`[STUDENT VERIFICATION OTP] SMTP_USER/SMTP_PASS not set. OTP for ${emailNorm}: ${otp}`);
+      if (process.env.NODE_ENV === 'production') {
+        emailOtpStore.delete(emailNorm);
+        return res.status(500).json({
+          success: false,
+          message: 'Email service is not configured on the server.',
+        });
+      }
+    }
 
     return res.json({
       success: true,
-      message: `Verification OTP has been generated for ${emailNorm}.`,
+      message: `Verification OTP has been sent to ${emailNorm}.`,
       expiresInSeconds: 600,
-      // Provide demo preview in development for instant tester convenience
       devOtpPreview: process.env.NODE_ENV !== 'production' ? otp : undefined
     });
   } catch (err) {
