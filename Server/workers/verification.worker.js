@@ -67,7 +67,7 @@ async function processVerificationJob(job) {
       ],
     },
     { $set: { status: 'analyzing' } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!record) {
     const existing = await Verification.findOne({ verificationId }).select('status').lean();
