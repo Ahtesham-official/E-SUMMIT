@@ -7,6 +7,11 @@ import { analyzeStudentIdWithGroq } from '../services/ocr.js';
 import { doesCollegeMatch } from '../services/collegeMatch.js';
 
 const GROQ_RPM_LIMIT = Number(process.env.GROQ_RPM_LIMIT) || 20;
+// Invariant: Groq timeout (30s) < reclaim threshold (45s) < lockDuration (60s).
+// A live attempt finishes within the Groq timeout, so it is never stolen.
+// A crashed attempt is redelivered at least 60s after it started, so its record is always old enough to claim.
+const ANALYZING_RECLAIM_MS = 45000;
+const WORKER_LOCK_DURATION_MS = 60000;
 let worker = null;
 
 async function markPendingManualReview(record, { tag, confidenceScore, reason, aiAnalysis = null }) {
@@ -52,7 +57,7 @@ async function processVerificationJob(job) {
     return;
   }
 
-  const staleAnalyzingCutoff = new Date(Date.now() - 90000);
+  const staleAnalyzingCutoff = new Date(Date.now() - ANALYZING_RECLAIM_MS);
   const record = await Verification.findOneAndUpdate(
     {
       verificationId,
@@ -183,7 +188,7 @@ async function startWorker() {
   worker = new Worker('student-verification', processVerificationJob, {
     connection: redisConnection,
     concurrency: 3,
-    lockDuration: 60000,
+    lockDuration: WORKER_LOCK_DURATION_MS,
     limiter: {
       max: GROQ_RPM_LIMIT,
       duration: 60000,
