@@ -64,6 +64,15 @@ const AppContent = () => {
 
   const isAdminRoute = location.pathname.startsWith('/admin')
 
+  useEffect(() => {
+    const publicRoutes = ['/', '/tickets', '/speakers', '/team']
+    const canonicalLink = document.querySelector('link[rel="canonical"]')
+    if (canonicalLink && publicRoutes.includes(location.pathname)) {
+      const path = location.pathname === '/' ? '/' : location.pathname
+      canonicalLink.setAttribute('href', `https://www.tcetesummit27.in${path}`)
+    }
+  }, [location.pathname])
+
   return (
     <div className='relative w-full overflow-x-hidden scroll-smooth font-sans bg-[#E8DDDC] min-h-screen flex flex-col'>
       {!isAdminRoute && <BackgroundCircles />}

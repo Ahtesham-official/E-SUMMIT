@@ -3,5 +3,5 @@ Allow: /
 Disallow: /admin
 Disallow: /my-tickets
 
-Sitemap: https://tcetesummit27.in/sitemap.xml
+Sitemap: https://www.tcetesummit27.in/sitemap.xml
 
