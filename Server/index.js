@@ -14,6 +14,7 @@ import {
   Verification,
   syncSignedInUser,
   upsertPassRegistration,
+  getUserPassRegistrations,
   isDBConnected,
   getUserStudentEligibility,
   updateUserStudentEligibility,
@@ -445,7 +446,7 @@ function isTCETEmail(email) {
 }
 
 // ── Helper: check existing KonfHub registration ───────────────────────────────
-async function checkExistingKonfHubRegistration(email, ticketNumericId = KONFHUB_TCET_TICKET_ID) {
+async function checkExistingKonfHubRegistration(email, ticketNumericId = KONFHUB_TCET_TICKET_ID, throwOnError = false) {
   try {
     const url = `${KONFHUB_API_BASE_URL}/event/capture/v2/validate?event_id=${encodeURIComponent(KONFHUB_EVENT_ID)}&ticket_id=${encodeURIComponent(ticketNumericId)}&email=${encodeURIComponent(email)}`;
     const res = await fetch(url, {
@@ -458,8 +459,12 @@ async function checkExistingKonfHubRegistration(email, ticketNumericId = KONFHUB
     const data = await res.json().catch(() => ({}));
     if (res.ok && data?.registered === true) return { alreadyRegistered: true, data };
     if (res.status === 409) return { alreadyRegistered: true, data };
+    if (throwOnError && res.status >= 400 && res.status !== 404) {
+      throw new Error(`KonfHub validation failed with status ${res.status}`);
+    }
     return { alreadyRegistered: false, data };
   } catch (err) {
+    if (throwOnError) throw err;
     console.warn('[KonfHub] Validation call failed:', err.message);
     return { alreadyRegistered: false };
   }
@@ -1274,6 +1279,104 @@ app.get('/api/orders/:id', cacheMiddleware(async (req) => {
       return res.status(401).json({ success: false, message: 'Unauthorized: ' + err.message });
     }
   });
+
+// GET /api/my-tickets - Return passes registered to the authenticated user
+app.get('/api/my-tickets', async (req, res) => {
+  let clerkUser;
+  try {
+    clerkUser = await getVerifiedClerkUser(req);
+  } catch (err) {
+    return res.status(401).json({ success: false, message: 'Unauthorized: ' + err.message });
+  }
+
+  const email = getPrimaryEmail(clerkUser);
+  if (!email) {
+    return res.status(400).json({ success: false, message: 'No verified email found on your account.' });
+  }
+
+  try {
+    const storedRegistrations = await getUserPassRegistrations({
+      userId: clerkUser.id,
+      email,
+    });
+
+    const registrations = [...(storedRegistrations || [])];
+    const hasStoredRegistrations = registrations.length > 0;
+    const registeredSlugs = new Set(registrations.map((registration) => registration.ticketSlug));
+    const validationWarnings = [];
+    const unrecordedTickets = tickets.filter((ticket) => !registeredSlugs.has(ticket.slug));
+
+    const discoveredRegistrations = await Promise.all(unrecordedTickets.map(async (ticket) => {
+      try {
+        const ticketNumericId = extractNumericTicketId(ticket.konfhubTicketId);
+        if (!ticketNumericId) {
+          throw new Error(`KonfHub configuration for pass '${ticket.name}' is incomplete.`);
+        }
+
+        const result = await checkExistingKonfHubRegistration(email, ticketNumericId, true);
+        if (!result.alreadyRegistered) return null;
+
+        try {
+          await upsertPassRegistration({
+            userId: clerkUser.id,
+            userEmail: email,
+            userName: clerkUser.fullName || clerkUser.firstName || email.split('@')[0],
+            ticketSlug: ticket.slug,
+            ticketName: ticket.name,
+            konfhubTicketId: ticketNumericId,
+            price: ticket.price,
+            currency: ticket.currency,
+            status: 'registered',
+            source: 'konfhub_validation',
+            konfhubData: result.data,
+          });
+        } catch (err) {
+          console.error(`[/api/my-tickets] Failed to save KonfHub pass ${ticket.slug}:`, err);
+          validationWarnings.push(ticket.slug);
+        }
+
+        return {
+          _id: ticket.slug,
+          ticketSlug: ticket.slug,
+          ticketName: ticket.name,
+          price: ticket.price,
+          currency: ticket.currency,
+          status: 'registered',
+        };
+      } catch (err) {
+        if (!hasStoredRegistrations) throw err;
+        console.error(`[/api/my-tickets] Failed to check KonfHub pass ${ticket.slug}:`, err);
+        validationWarnings.push(ticket.slug);
+        return null;
+      }
+    }));
+
+    registrations.push(...discoveredRegistrations.filter(Boolean));
+
+    const passList = registrations.map((registration) => {
+      const ticket = tickets.find((item) => item.slug === registration.ticketSlug);
+      return {
+        _id: String(registration._id || registration.ticketSlug),
+        ticketSlug: registration.ticketSlug,
+        ticketName: registration.ticketName || ticket?.name || 'Registered Pass',
+        price: Number.isFinite(registration.price) ? registration.price : ticket?.price ?? null,
+        currency: registration.currency || ticket?.currency || 'INR',
+        status: 'active',
+      };
+    });
+
+    return res.json({
+      success: true,
+      data: passList,
+      ...(validationWarnings.length > 0
+        ? { warning: 'Some passes could not be refreshed. Showing saved registrations.' }
+        : {}),
+    });
+  } catch (err) {
+    console.error('[/api/my-tickets] Failed to load registered passes:', err);
+    return res.status(502).json({ success: false, message: 'Unable to load registered passes right now.' });
+  }
+});
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Legacy POST /api/registrations (Retained for backward compatibility)
