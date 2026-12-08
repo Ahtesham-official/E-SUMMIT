@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, Suspense, lazy } from 'react'
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom'
 import Lenis from 'lenis'
 import './index.css'
@@ -9,14 +9,15 @@ import Speakers from './components/Speakers'
 import Sponsors from './components/Sponsors'
 import FooterSection from './components/FooterSection'
 import LoadingScreen from './components/LoadingScreen'
-import TicketsPage from './components/TicketsPage'
-import AllSpeakersPage from './components/AllSpeakersPage'
-import MyTicketsPage from './components/MyTicketsPage'
-import AdminDashboard from './components/admin/AdminDashboard'
-import TeamPage from './components/TeamPage'
-import TeamAdmin from './components/admin/TeamAdmin'
 import BackgroundCircles from './components/BackgroundCircles'
 import { AuthProvider } from './context/AuthContext'
+
+const TicketsPage = lazy(() => import('./components/TicketsPage'))
+const AllSpeakersPage = lazy(() => import('./components/AllSpeakersPage'))
+const MyTicketsPage = lazy(() => import('./components/MyTicketsPage'))
+const TeamPage = lazy(() => import('./components/TeamPage'))
+const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'))
+const TeamAdmin = lazy(() => import('./components/admin/TeamAdmin'))
 
 const MainPage = ({ loading, onRegisterClick }) => (
   <main>
@@ -84,15 +85,17 @@ const AppContent = () => {
         />
       )}
       <div className='flex-1'>
-        <Routes>
-          <Route path="/" element={<MainPage loading={loading} onRegisterClick={handleRegisterClick} />} />
-          <Route path="/tickets" element={<TicketsPage />} />
-          <Route path="/speakers" element={<AllSpeakersPage />} />
-          <Route path="/my-tickets" element={<MyTicketsPage />} />
-          <Route path="/team" element={<TeamPage />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/team" element={<TeamAdmin />} />
-        </Routes>
+        <Suspense fallback={<div className="min-h-[60vh]" />}>
+          <Routes>
+            <Route path="/" element={<MainPage loading={loading} onRegisterClick={handleRegisterClick} />} />
+            <Route path="/tickets" element={<TicketsPage />} />
+            <Route path="/speakers" element={<AllSpeakersPage />} />
+            <Route path="/my-tickets" element={<MyTicketsPage />} />
+            <Route path="/team" element={<TeamPage />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/team" element={<TeamAdmin />} />
+          </Routes>
+        </Suspense>
       </div>
       {!isAdminRoute && <FooterSection />}
     </div>

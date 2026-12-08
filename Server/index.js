@@ -70,13 +70,14 @@ redisClient.connect().catch((err) => {
 // Helper: send commands through RedisStore for express-rate-limit v7+
 const sendCommand = (...args) => redisClient.sendCommand(args);
 
-function createRateLimiter({ windowMs, max, prefix, message }) {
+function createRateLimiter({ windowMs, max, prefix, message, skip }) {
   const options = {
     windowMs,
     max,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    message
+    message,
+    ...(skip ? { skip } : {})
   };
   const memoryLimiter = rateLimit(options);
   const redisLimiter = rateLimit({
@@ -96,6 +97,7 @@ const globalLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   max: 120,
   prefix: 'rl:global:',
+  skip: (req) => req.path.startsWith('/team/media/'),
   message: { success: false, message: 'Too many requests. Please slow down.' }
 });
 
@@ -1455,6 +1457,37 @@ function readTeamFile() {
   } catch { return { members: [], layout: 'cards' }; }
 }
 let teamStore = readTeamFile();
+let teamMediaCache = new Map();
+let teamPublicCache = { members: [], layout: 'cards', etag: '""' };
+
+function parseDataImage(dataUrl) {
+  if (typeof dataUrl !== 'string') return null;
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(dataUrl);
+  if (!match) return null;
+  const buffer = Buffer.from(match[2], 'base64');
+  const etag = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 12);
+  return { buffer, contentType: match[1], etag };
+}
+
+function rebuildTeamArtifacts() {
+  const nextMedia = new Map();
+  const publicMembers = teamStore.members.map((m) => {
+    const copy = { ...m };
+    for (const kind of ['photo', 'body']) {
+      const parsed = parseDataImage(m[kind]);
+      if (parsed) {
+        nextMedia.set(`${m.id}:${kind}`, parsed);
+        copy[kind] = `/api/team/media/${encodeURIComponent(m.id)}/${kind}?v=${parsed.etag}`;
+      }
+    }
+    return copy;
+  });
+  const payload = { members: publicMembers, layout: teamStore.layout };
+  const payloadEtag = `"${crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 16)}"`;
+  teamMediaCache = nextMedia;
+  teamPublicCache = { ...payload, etag: payloadEtag };
+}
+rebuildTeamArtifacts();
 
 function sanitizeMember(m) {
   const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -1477,9 +1510,40 @@ function sanitizeMember(m) {
   };
 }
 
-// GET /api/team - public
-app.get('/api/team', (_req, res) => {
-  res.json({ success: true, members: teamStore.members, layout: teamStore.layout });
+// GET /api/team - public (?format=urls returns lightweight metadata + cacheable media URLs)
+app.get('/api/team', (req, res) => {
+  if (req.query.format === 'urls') {
+    res.setHeader('ETag', teamPublicCache.etag);
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    if (req.headers['if-none-match'] === teamPublicCache.etag) {
+      return res.status(304).end();
+    }
+    return res.json({ success: true, members: teamPublicCache.members, layout: teamPublicCache.layout });
+  }
+  return res.json({ success: true, members: teamStore.members, layout: teamStore.layout });
+});
+
+// GET /api/team/media/:id/:kind - binary cached member image (photo or body cutout)
+app.get('/api/team/media/:id/:kind', (req, res) => {
+  const { id, kind } = req.params;
+  if (kind !== 'photo' && kind !== 'body') {
+    return res.status(400).json({ success: false, message: 'Invalid media kind.' });
+  }
+  const entry = teamMediaCache.get(`${id}:${kind}`);
+  if (!entry) {
+    return res.status(404).json({ success: false, message: 'Team media not found.' });
+  }
+  const etagHeader = `"${entry.etag}"`;
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('ETag', etagHeader);
+  res.setHeader(
+    'Cache-Control',
+    req.query.v === entry.etag ? 'public, max-age=31536000, immutable' : 'public, max-age=300'
+  );
+  if (req.headers['if-none-match'] === etagHeader) {
+    return res.status(304).end();
+  }
+  res.type(entry.contentType).send(entry.buffer);
 });
 
 // PUT /api/admin/team - replace the whole list (admin only)
@@ -1492,6 +1556,7 @@ app.put('/api/admin/team', requireAdminAuth, (req, res) => {
     const clean = incoming.map(sanitizeMember).filter(Boolean);
     const layout = req.body?.layout === 'lineup' ? 'lineup' : req.body?.layout === 'cards' ? 'cards' : teamStore.layout;
     teamStore = { members: clean, layout };
+    rebuildTeamArtifacts();
     try {
       fs.mkdirSync(path.dirname(TEAM_FILE), { recursive: true });
       fs.writeFileSync(TEAM_FILE, JSON.stringify(teamStore));

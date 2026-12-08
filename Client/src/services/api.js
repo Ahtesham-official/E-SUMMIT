@@ -3,6 +3,11 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000
 // Normalize: ensure base URL does NOT end with /api so we can add it consistently
 const BASE = API_BASE_URL.replace(/\/api\/?$/, '').replace(/\/$/, '');
 
+export const resolveApiUrl = (pathOrUrl) => {
+  if (!pathOrUrl || /^(https?:|data:|blob:)/.test(pathOrUrl)) return pathOrUrl;
+  return `${BASE}${pathOrUrl.startsWith('/') ? '' : '/'}${pathOrUrl}`;
+};
+
 /**
  * Generic fetch wrapper.
  * Pass a Clerk token via the `token` option for authenticated requests.
@@ -35,7 +40,7 @@ export const apiService = {
   getHealth: () => request('/health'),
 
   // ── Team ─────────────────────────────────────────────────────────────────
-  getTeam: () => request('/team'),
+  getTeam: ({ urls = false } = {}) => request(urls ? '/team?format=urls' : '/team'),
   saveTeam: (token, members, layout) =>
     request('/admin/team', { method: 'PUT', token, body: JSON.stringify({ members, layout }) }),
 
