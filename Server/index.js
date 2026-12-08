@@ -1301,57 +1301,6 @@ app.get('/api/my-tickets', async (req, res) => {
     });
 
     const registrations = [...(storedRegistrations || [])];
-    const hasStoredRegistrations = registrations.length > 0;
-    const registeredSlugs = new Set(registrations.map((registration) => registration.ticketSlug));
-    const validationWarnings = [];
-    const unrecordedTickets = tickets.filter((ticket) => !registeredSlugs.has(ticket.slug));
-
-    const discoveredRegistrations = await Promise.all(unrecordedTickets.map(async (ticket) => {
-      try {
-        const ticketNumericId = extractNumericTicketId(ticket.konfhubTicketId);
-        if (!ticketNumericId) {
-          throw new Error(`KonfHub configuration for pass '${ticket.name}' is incomplete.`);
-        }
-
-        const result = await checkExistingKonfHubRegistration(email, ticketNumericId, true);
-        if (!result.alreadyRegistered) return null;
-
-        try {
-          await upsertPassRegistration({
-            userId: clerkUser.id,
-            userEmail: email,
-            userName: clerkUser.fullName || clerkUser.firstName || email.split('@')[0],
-            ticketSlug: ticket.slug,
-            ticketName: ticket.name,
-            konfhubTicketId: ticketNumericId,
-            price: ticket.price,
-            currency: ticket.currency,
-            status: 'registered',
-            source: 'konfhub_validation',
-            konfhubData: result.data,
-          });
-        } catch (err) {
-          console.error(`[/api/my-tickets] Failed to save KonfHub pass ${ticket.slug}:`, err);
-          validationWarnings.push(ticket.slug);
-        }
-
-        return {
-          _id: ticket.slug,
-          ticketSlug: ticket.slug,
-          ticketName: ticket.name,
-          price: ticket.price,
-          currency: ticket.currency,
-          status: 'registered',
-        };
-      } catch (err) {
-        if (!hasStoredRegistrations) throw err;
-        console.error(`[/api/my-tickets] Failed to check KonfHub pass ${ticket.slug}:`, err);
-        validationWarnings.push(ticket.slug);
-        return null;
-      }
-    }));
-
-    registrations.push(...discoveredRegistrations.filter(Boolean));
 
     const passList = registrations.map((registration) => {
       const ticket = tickets.find((item) => item.slug === registration.ticketSlug);
