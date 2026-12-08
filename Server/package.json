@@ -6,12 +6,15 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch index.js",
-    "start": "node index.js",
+    "start": "concurrently -k -n API,WORKER \"node index.js\" \"node workers/verification.worker.js\"",
+    "start:api": "node index.js",
+    "start:worker": "node workers/verification.worker.js",
     "worker": "node workers/verification.worker.js"
   },
   "dependencies": {
     "@clerk/backend": "^2.3.0",
     "bullmq": "^6.7.12",
+    "concurrently": "^10.1.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
