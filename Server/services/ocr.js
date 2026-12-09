@@ -1,4 +1,5 @@
 import fetch from 'node-fetch';
+import { getDefaultGroqKeyPool, KeyPoolExhaustedError } from './groqKeyPool.js';
 
 function parseRetryAfterMs(headerVal, defaultMs = 10000) {
   if (!headerVal) return defaultMs;
@@ -18,11 +19,11 @@ function parseRetryAfterMs(headerVal, defaultMs = 10000) {
  * Throws on transient errors (network failures, HTTP 429, 5xx) so callers/BullMQ can retry.
  */
 export async function analyzeStudentIdWithGroq(idCardBase64, expectedCollege, expectedId) {
-  const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
   const GROQ_OCR_MODEL = process.env.GROQ_OCR_MODEL || 'qwen/qwen3.8-27b';
+  const keyPool = await getDefaultGroqKeyPool();
 
-  if (!GROQ_API_KEY) {
-    console.error('[Groq OCR] ERROR: GROQ_API_KEY is not configured! Cannot run automated OCR.');
+  if (keyPool.size() === 0) {
+    console.error('[Groq OCR] ERROR: GROQ_API_KEYS / GROQ_API_KEY is not configured! Cannot run automated OCR.');
     return {
       success: false,
       isSuspicious: true,
@@ -106,59 +107,120 @@ Respond strictly in valid JSON format only. No markdown, no code fences, no expl
 
   console.log(`[Groq OCR] Sending analysis request using model: ${GROQ_OCR_MODEL}`);
 
-  let response;
-  let data;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 30000);
-  try {
-    response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${GROQ_API_KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(requestBody),
-      signal: controller.signal
-    });
-    data = await response.json().catch(() => ({}));
-  } catch (networkErr) {
-    if (networkErr?.name === 'AbortError') {
-      const timeoutErr = new Error('Groq OCR request timed out after 30000ms');
-      console.error('[Groq OCR] Request timeout (will retry):', timeoutErr.message);
-      throw timeoutErr;
+  const maxAttempts = keyPool.size();
+  let sawRateLimit = false;
+  let sawInvalid = false;
+  let minRetryAfterMs = Infinity;
+  let data = null;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    let activeKey;
+    try {
+      activeKey = await keyPool.acquireKey();
+    } catch (err) {
+      if (err instanceof KeyPoolExhaustedError) {
+        if (sawInvalid && !sawRateLimit) {
+          return {
+            success: false,
+            isSuspicious: true,
+            tag: 'suspicious',
+            confidenceScore: 0,
+            reason: 'All configured Groq API keys are invalid or unauthorized. Sent for manual review.',
+            error: 'ALL_KEYS_INVALID'
+          };
+        }
+        const rateLimitErr = new Error('Groq OCR rate limited (429): all keys cooling down');
+        rateLimitErr.isRateLimit = true;
+        rateLimitErr.retryAfterMs = err.retryAfterMs || 10000;
+        throw rateLimitErr;
+      }
+      throw err;
     }
-    console.error('[Groq OCR] Network/Fetch exception (will retry):', networkErr.message);
-    throw networkErr;
-  } finally {
-    clearTimeout(timeoutId);
+
+    let response;
+    let bodyData;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+    try {
+      response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${activeKey.key}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestBody),
+        signal: controller.signal
+      });
+      bodyData = await response.json().catch(() => ({}));
+    } catch (networkErr) {
+      if (networkErr?.name === 'AbortError') {
+        const timeoutErr = new Error('Groq OCR request timed out after 30000ms');
+        console.error('[Groq OCR] Request timeout (will retry):', timeoutErr.message);
+        throw timeoutErr;
+      }
+      console.error('[Groq OCR] Network/Fetch exception (will retry):', networkErr.message);
+      throw networkErr;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    if (!response.ok) {
+      const errMsg = bodyData?.error?.message || `Groq API responded with status ${response.status}`;
+
+      if (response.status === 429) {
+        const retryAfterMs = parseRetryAfterMs(response.headers.get('retry-after'), 10000);
+        await keyPool.markRateLimited(activeKey.id, retryAfterMs);
+        sawRateLimit = true;
+        minRetryAfterMs = Math.min(minRetryAfterMs, retryAfterMs);
+        console.warn(`[Groq OCR] key #${activeKey.index} (id=${activeKey.id}) rate limited (429), cooldown ${retryAfterMs}ms`);
+        continue;
+      }
+
+      if (response.status === 401 || response.status === 403) {
+        await keyPool.markInvalid(activeKey.id);
+        sawInvalid = true;
+        continue;
+      }
+
+      // Throw on 5xx server errors so BullMQ retries
+      if (response.status >= 500) {
+        console.warn(`[Groq OCR] Transient API Error (${response.status}): ${errMsg}`);
+        throw new Error(`Groq OCR transient error (${response.status}): ${errMsg}`);
+      }
+
+      console.warn('[Groq OCR] API Error:', errMsg, JSON.stringify(bodyData?.error || {}));
+      return {
+        success: false,
+        isSuspicious: true,
+        tag: 'suspicious',
+        confidenceScore: 0.45,
+        reason: `OCR service error (${response.status}): ${errMsg}. Sent for manual verification.`,
+        error: errMsg
+      };
+    }
+
+    const usage = bodyData?.usage || {};
+    console.log(
+      `[Groq OCR] key #${activeKey.index} served request, tokens: prompt=${usage.prompt_tokens ?? 0} completion=${usage.completion_tokens ?? 0} total=${usage.total_tokens ?? 0}`
+    );
+    data = bodyData;
+    break;
   }
 
-  if (!response.ok) {
-    const errMsg = data?.error?.message || `Groq API responded with status ${response.status}`;
-
-    if (response.status === 429) {
-      const retryAfterMs = parseRetryAfterMs(response.headers.get('retry-after'), 10000);
-      console.warn(`[Groq OCR] Rate limited (429): ${errMsg}. Retry-After: ${retryAfterMs}ms`);
-      const rateLimitErr = new Error(`Groq OCR rate limited (429): ${errMsg}`);
+  if (!data) {
+    if (sawRateLimit) {
+      const rateLimitErr = new Error('Groq OCR rate limited (429): all keys exhausted');
       rateLimitErr.isRateLimit = true;
-      rateLimitErr.retryAfterMs = retryAfterMs;
+      rateLimitErr.retryAfterMs = Number.isFinite(minRetryAfterMs) ? minRetryAfterMs : 10000;
       throw rateLimitErr;
     }
-
-    // Throw on 5xx server errors so BullMQ retries
-    if (response.status >= 500) {
-      console.warn(`[Groq OCR] Transient API Error (${response.status}): ${errMsg}`);
-      throw new Error(`Groq OCR transient error (${response.status}): ${errMsg}`);
-    }
-
-    console.warn('[Groq OCR] API Error:', errMsg, JSON.stringify(data?.error || {}));
     return {
       success: false,
       isSuspicious: true,
       tag: 'suspicious',
-      confidenceScore: 0.45,
-      reason: `OCR service error (${response.status}): ${errMsg}. Sent for manual verification.`,
-      error: errMsg
+      confidenceScore: 0,
+      reason: 'All configured Groq API keys are invalid or unauthorized. Sent for manual review.',
+      error: 'ALL_KEYS_INVALID'
     };
   }
 

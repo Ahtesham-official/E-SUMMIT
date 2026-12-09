@@ -5,8 +5,16 @@ import { connectDB, Verification, updateUserStudentEligibility } from '../db.js'
 import { redisConnection } from '../queues/verification.queue.js';
 import { analyzeStudentIdWithGroq } from '../services/ocr.js';
 import { doesCollegeMatch } from '../services/collegeMatch.js';
+import { parseGroqApiKeys, getKeyId } from '../services/groqKeyPool.js';
 
-const GROQ_RPM_LIMIT = Number(process.env.GROQ_RPM_LIMIT) || 20;
+const groqKeys = parseGroqApiKeys(process.env);
+const GROQ_RPM_PER_KEY = Number(process.env.GROQ_RPM_PER_KEY) || 3;
+const GROQ_RPM_LIMIT = Number(process.env.GROQ_RPM_LIMIT) || GROQ_RPM_PER_KEY * Math.max(1, groqKeys.length);
+// Invariant: Groq timeout (30s) < reclaim threshold (45s) < lockDuration (60s).
+// A live attempt finishes within the Groq timeout, so it is never stolen.
+// A crashed attempt is redelivered at least 60s after it started, so its record is always old enough to claim.
+const ANALYZING_RECLAIM_MS = 45000;
+const WORKER_LOCK_DURATION_MS = 60000;
 let worker = null;
 
 async function markPendingManualReview(record, { tag, confidenceScore, reason, aiAnalysis = null }) {
@@ -52,7 +60,7 @@ async function processVerificationJob(job) {
     return;
   }
 
-  const staleAnalyzingCutoff = new Date(Date.now() - 90000);
+  const staleAnalyzingCutoff = new Date(Date.now() - ANALYZING_RECLAIM_MS);
   const record = await Verification.findOneAndUpdate(
     {
       verificationId,
@@ -62,11 +70,15 @@ async function processVerificationJob(job) {
       ],
     },
     { $set: { status: 'analyzing' } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!record) {
-    console.log(`[Verification Worker] Verification ${verificationId} not found or already claimed/processed, skipping.`);
-    return;
+    const existing = await Verification.findOne({ verificationId }).select('status').lean();
+    if (!existing || ['approved', 'rejected', 'pending_manual_review'].includes(existing.status)) {
+      console.log(`[Verification Worker] Verification ${verificationId} not found or already finalized, skipping.`);
+      return;
+    }
+    throw new Error('verification still in progress, will retry');
   }
 
   console.log(`[Verification Worker] Processing ${verificationId} for user ${record.userId}...`);
@@ -80,8 +92,21 @@ async function processVerificationJob(job) {
     );
   } catch (err) {
     if (err?.isRateLimit) {
+      const retryAfterMs = Number(err.retryAfterMs) || 10000;
       const submittedAtMs = record.submittedAt ? new Date(record.submittedAt).getTime() : Date.now();
-      if (Date.now() - submittedAtMs > 10 * 60 * 1000) {
+      const tenMinutesMs = 10 * 60 * 1000;
+
+      if (retryAfterMs > tenMinutesMs) {
+        await markPendingManualReview(record, {
+          tag: 'suspicious',
+          confidenceScore: 0,
+          reason: 'OCR capacity reached; queued for manual review',
+        });
+        console.warn(`[Verification Worker] ${verificationId} routed to pending_manual_review (retryAfter=${retryAfterMs}ms > 10m).`);
+        return;
+      }
+
+      if (Date.now() - submittedAtMs > tenMinutesMs) {
         await markPendingManualReview(record, {
           tag: 'suspicious',
           confidenceScore: 0,
@@ -95,9 +120,8 @@ async function processVerificationJob(job) {
         { verificationId, status: 'analyzing' },
         { $set: { status: 'processing' } }
       ).catch(() => {});
-      const delayMs = err.retryAfterMs || 10000;
       if (worker) {
-        await worker.rateLimit(delayMs);
+        await worker.rateLimit(Math.min(retryAfterMs, 60000));
       }
       throw Worker.RateLimitError();
     }
@@ -170,8 +194,13 @@ async function processVerificationJob(job) {
 }
 
 async function startWorker() {
-  if (!process.env.GROQ_API_KEY) {
-    console.error('[Verification Worker] ERROR: GROQ_API_KEY is missing! Automated OCR will fail and route submissions to manual review.');
+  const keyIds = groqKeys.map((k) => getKeyId(k));
+  const idsLabel = keyIds.length > 0 ? keyIds.join(', ') : 'none';
+  console.log(`[Verification Worker] Groq key pool: ${groqKeys.length} key(s) loaded (ids: ${idsLabel})`);
+  if (groqKeys.length === 0) {
+    console.error('[Verification Worker] ERROR: GROQ_API_KEYS / GROQ_API_KEY is missing! Automated OCR will fail and route submissions to manual review.');
+  } else if (groqKeys.length === 1) {
+    console.warn('[Verification Worker] WARNING: Only 1 Groq API key loaded; consider configuring GROQ_API_KEYS for higher throughput and failover.');
   }
 
   const dbOk = await connectDB();
@@ -183,7 +212,7 @@ async function startWorker() {
   worker = new Worker('student-verification', processVerificationJob, {
     connection: redisConnection,
     concurrency: 3,
-    lockDuration: 60000,
+    lockDuration: WORKER_LOCK_DURATION_MS,
     limiter: {
       max: GROQ_RPM_LIMIT,
       duration: 60000,
