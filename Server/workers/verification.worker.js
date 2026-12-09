@@ -5,7 +5,7 @@ import { connectDB, Verification, updateUserStudentEligibility } from '../db.js'
 import { redisConnection } from '../queues/verification.queue.js';
 import { analyzeStudentIdWithGroq } from '../services/ocr.js';
 import { doesCollegeMatch } from '../services/collegeMatch.js';
-import { parseGroqApiKeys } from '../services/groqKeyPool.js';
+import { parseGroqApiKeys, getKeyId } from '../services/groqKeyPool.js';
 
 const groqKeys = parseGroqApiKeys(process.env);
 const GROQ_RPM_PER_KEY = Number(process.env.GROQ_RPM_PER_KEY) || 3;
@@ -182,7 +182,9 @@ async function processVerificationJob(job) {
 }
 
 async function startWorker() {
-  console.log(`[Verification Worker] Groq key pool: ${groqKeys.length} key(s) loaded`);
+  const keyIds = groqKeys.map((k) => getKeyId(k));
+  const idsLabel = keyIds.length > 0 ? keyIds.join(', ') : 'none';
+  console.log(`[Verification Worker] Groq key pool: ${groqKeys.length} key(s) loaded (ids: ${idsLabel})`);
   if (groqKeys.length === 0) {
     console.error('[Verification Worker] ERROR: GROQ_API_KEYS / GROQ_API_KEY is missing! Automated OCR will fail and route submissions to manual review.');
   } else if (groqKeys.length === 1) {
