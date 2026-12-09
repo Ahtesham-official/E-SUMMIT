@@ -92,8 +92,21 @@ async function processVerificationJob(job) {
     );
   } catch (err) {
     if (err?.isRateLimit) {
+      const retryAfterMs = Number(err.retryAfterMs) || 10000;
       const submittedAtMs = record.submittedAt ? new Date(record.submittedAt).getTime() : Date.now();
-      if (Date.now() - submittedAtMs > 10 * 60 * 1000) {
+      const tenMinutesMs = 10 * 60 * 1000;
+
+      if (retryAfterMs > tenMinutesMs) {
+        await markPendingManualReview(record, {
+          tag: 'suspicious',
+          confidenceScore: 0,
+          reason: 'OCR capacity reached; queued for manual review',
+        });
+        console.warn(`[Verification Worker] ${verificationId} routed to pending_manual_review (retryAfter=${retryAfterMs}ms > 10m).`);
+        return;
+      }
+
+      if (Date.now() - submittedAtMs > tenMinutesMs) {
         await markPendingManualReview(record, {
           tag: 'suspicious',
           confidenceScore: 0,
@@ -107,9 +120,8 @@ async function processVerificationJob(job) {
         { verificationId, status: 'analyzing' },
         { $set: { status: 'processing' } }
       ).catch(() => {});
-      const delayMs = err.retryAfterMs || 10000;
       if (worker) {
-        await worker.rateLimit(delayMs);
+        await worker.rateLimit(Math.min(retryAfterMs, 60000));
       }
       throw Worker.RateLimitError();
     }
