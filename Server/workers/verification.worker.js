@@ -5,8 +5,11 @@ import { connectDB, Verification, updateUserStudentEligibility } from '../db.js'
 import { redisConnection } from '../queues/verification.queue.js';
 import { analyzeStudentIdWithGroq } from '../services/ocr.js';
 import { doesCollegeMatch } from '../services/collegeMatch.js';
+import { parseGroqApiKeys } from '../services/groqKeyPool.js';
 
-const GROQ_RPM_LIMIT = Number(process.env.GROQ_RPM_LIMIT) || 20;
+const groqKeys = parseGroqApiKeys(process.env);
+const GROQ_RPM_PER_KEY = Number(process.env.GROQ_RPM_PER_KEY) || 3;
+const GROQ_RPM_LIMIT = Number(process.env.GROQ_RPM_LIMIT) || GROQ_RPM_PER_KEY * Math.max(1, groqKeys.length);
 // Invariant: Groq timeout (30s) < reclaim threshold (45s) < lockDuration (60s).
 // A live attempt finishes within the Groq timeout, so it is never stolen.
 // A crashed attempt is redelivered at least 60s after it started, so its record is always old enough to claim.
@@ -179,8 +182,11 @@ async function processVerificationJob(job) {
 }
 
 async function startWorker() {
-  if (!process.env.GROQ_API_KEY) {
-    console.error('[Verification Worker] ERROR: GROQ_API_KEY is missing! Automated OCR will fail and route submissions to manual review.');
+  console.log(`[Verification Worker] Groq key pool: ${groqKeys.length} key(s) loaded`);
+  if (groqKeys.length === 0) {
+    console.error('[Verification Worker] ERROR: GROQ_API_KEYS / GROQ_API_KEY is missing! Automated OCR will fail and route submissions to manual review.');
+  } else if (groqKeys.length === 1) {
+    console.warn('[Verification Worker] WARNING: Only 1 Groq API key loaded; consider configuring GROQ_API_KEYS for higher throughput and failover.');
   }
 
   const dbOk = await connectDB();
