@@ -14,6 +14,40 @@ import {
 } from 'lucide-react';
 import { apiService } from '../services/api';
 
+function downscaleImageDataUrl(dataUrl, maxSide = 1280, quality = 0.8) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const longest = Math.max(img.width, img.height);
+        if (!longest) {
+          resolve(dataUrl);
+          return;
+        }
+        const scale = Math.min(1, maxSide / longest);
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const encoded = canvas.toDataURL('image/jpeg', quality);
+        resolve(encoded && encoded.startsWith('data:image/jpeg') ? encoded : dataUrl);
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 const StudentVerificationModal = ({
   isOpen,
   onClose,
@@ -117,8 +151,14 @@ const StudentVerificationModal = ({
 
     setFileName(file.name);
     const reader = new FileReader();
-    reader.onloadend = () => {
-      setFileBase64(reader.result);
+    reader.onloadend = async () => {
+      const originalDataUrl = reader.result;
+      if (typeof originalDataUrl === 'string' && file.type.startsWith('image/')) {
+        const processed = await downscaleImageDataUrl(originalDataUrl, 1280, 0.8);
+        setFileBase64(processed);
+      } else {
+        setFileBase64(originalDataUrl);
+      }
     };
     reader.readAsDataURL(file);
   };
