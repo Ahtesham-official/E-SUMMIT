@@ -86,6 +86,36 @@ const StudentVerificationModal = ({
       setVerifying(false);
       setManualReviewMsg('');
     }
+    const handleManualReviewFallback = async () => {
+      if (!collegeName.trim() || !fileBase64) {
+        setErrorMsg('Please select your college name and upload your Student ID first.');
+        return;
+      }
+      setErrorMsg('');
+      setLoading(true);
+      try {
+        const res = await apiService.submitStudentIdEvidence(clerkToken, {
+          collegeName,
+          studentIdNumber,
+          academicYear,
+          idCardBase64: fileBase64,
+          forceManualReview: true,
+        });
+        const elig = res.data?.studentEligibility || {
+          status: 'pending_manual_review',
+          institution: collegeName,
+        };
+        onSuccess(elig);
+        setManualReviewMsg(
+          'Your Student ID has been submitted for manual review. Our team will verify it shortly.'
+        );
+      } catch (err) {
+        setErrorMsg(err.message || 'Failed to submit for manual review.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
     return () => stopPolling();
   }, [isOpen]);
 
@@ -216,14 +246,14 @@ const StudentVerificationModal = ({
             setVerifying(false);
             setManualReviewMsg(
               eligibility?.reason ||
-                'Your Student ID has been sent for manual review by our team. Please check back shortly.'
+              'Your Student ID has been sent for manual review by our team. Please check back shortly.'
             );
           } else if (status === 'rejected') {
             stopPolling();
             setVerifying(false);
             setErrorMsg(
               eligibility?.reason ||
-                'Your Student ID verification was rejected. Please try again with a clearer image.'
+              'Your Student ID verification was rejected. Please try again with a clearer image.'
             );
           } else if (attempts >= maxAttempts) {
             stopPolling();
@@ -240,6 +270,36 @@ const StudentVerificationModal = ({
       }, 3000);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to submit student ID verification.');
+      setLoading(false);
+    }
+  };
+
+  const handleManualReviewFallback = async () => {
+    if (!collegeName.trim() || !fileBase64) {
+      setErrorMsg('Please select your college name and upload your Student ID first.');
+      return;
+    }
+    setErrorMsg('');
+    setLoading(true);
+    try {
+      const res = await apiService.submitStudentIdEvidence(clerkToken, {
+        collegeName,
+        studentIdNumber,
+        academicYear,
+        idCardBase64: fileBase64,
+        forceManualReview: true,
+      });
+      const elig = res.data?.studentEligibility || {
+        status: 'pending_manual_review',
+        institution: collegeName,
+      };
+      onSuccess(elig);
+      setManualReviewMsg(
+        'Your Student ID has been submitted for manual review. Our team will verify it shortly.'
+      );
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to submit for manual review.');
+    } finally {
       setLoading(false);
     }
   };
@@ -270,21 +330,19 @@ const StudentVerificationModal = ({
         <div className="flex border-b border-gray-200 bg-gray-50/80 px-6 pt-3 gap-2">
           <button
             onClick={() => { setActiveTab('email'); setErrorMsg(''); }}
-            className={`pb-2.5 px-3 font-semibold text-xs flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === 'email'
+            className={`pb-2.5 px-3 font-semibold text-xs flex items-center gap-2 border-b-2 transition-all ${activeTab === 'email'
                 ? 'border-[#C0202A] text-[#C0202A]'
                 : 'border-transparent text-gray-500 hover:text-gray-800'
-            }`}
+              }`}
           >
             <Mail className="w-3.5 h-3.5" /> Method A: College Email OTP
           </button>
           <button
             onClick={() => { setActiveTab('idCard'); setErrorMsg(''); }}
-            className={`pb-2.5 px-3 font-semibold text-xs flex items-center gap-2 border-b-2 transition-all ${
-              activeTab === 'idCard'
+            className={`pb-2.5 px-3 font-semibold text-xs flex items-center gap-2 border-b-2 transition-all ${activeTab === 'idCard'
                 ? 'border-[#C0202A] text-[#C0202A]'
                 : 'border-transparent text-gray-500 hover:text-gray-800'
-            }`}
+              }`}
           >
             <Upload className="w-3.5 h-3.5" /> Method B: Student ID Card
           </button>

@@ -801,7 +801,7 @@ app.post('/api/eligibility/email/start', otpLimiter, async (req, res) => {
         }
       } catch (mailErr) {
         console.error('[Brevo] Failed to send OTP email:', mailErr.message);
-        await deleteEmailOtpRecord(emailNorm).catch(() => {});
+        await deleteEmailOtpRecord(emailNorm).catch(() => { });
         return res.status(502).json({
           success: false,
           message: 'Failed to send verification email. Please try again later.',
@@ -818,7 +818,7 @@ app.post('/api/eligibility/email/start', otpLimiter, async (req, res) => {
         });
       } catch (mailErr) {
         console.error('[Nodemailer] Failed to send OTP email:', mailErr.message);
-        await deleteEmailOtpRecord(emailNorm).catch(() => {});
+        await deleteEmailOtpRecord(emailNorm).catch(() => { });
         return res.status(502).json({
           success: false,
           message: 'Failed to send verification email. Please try again later.',
@@ -827,7 +827,7 @@ app.post('/api/eligibility/email/start', otpLimiter, async (req, res) => {
     } else {
       console.warn('[STUDENT VERIFICATION OTP] BREVO_API_KEY / SMTP not configured.');
       if (process.env.NODE_ENV === 'production') {
-        await deleteEmailOtpRecord(emailNorm).catch(() => {});
+        await deleteEmailOtpRecord(emailNorm).catch(() => { });
         return res.status(500).json({
           success: false,
           message: 'Email service is not configured on the server.',
@@ -916,7 +916,7 @@ app.post('/api/eligibility/student-id', async (req, res) => {
   }
 
   try {
-    const { collegeName, studentIdNumber, idCardBase64, academicYear } = req.body;
+    const { collegeName, studentIdNumber, idCardBase64, academicYear, forceManualReview } = req.body;
 
     if (!collegeName || !idCardBase64) {
       return res.status(400).json({ success: false, message: 'College name and ID card image are required.' });
@@ -954,6 +954,8 @@ app.post('/api/eligibility/student-id', async (req, res) => {
     const verificationId = 'VER-' + crypto.randomBytes(5).toString('hex').toUpperCase();
     const nowIso = new Date().toISOString();
 
+    const isManualFallback = Boolean(forceManualReview);
+
     await Verification.create({
       verificationId,
       userId: clerkUser.id,
@@ -963,15 +965,24 @@ app.post('/api/eligibility/student-id', async (req, res) => {
       studentIdNumber: studentIdNumber || 'NOT-SPECIFIED',
       academicYear: academicYear || '2026-2027',
       idCardBase64,
-      status: 'processing',
+      status: isManualFallback ? 'pending_manual_review' : 'processing',
       submittedAt: new Date(),
+      ...(isManualFallback
+        ? {
+          aiAnalysis: {
+            tag: 'suspicious',
+            confidenceScore: 0,
+            reason: 'User requested manual review (OCR fallback).',
+          },
+        }
+        : {}),
     });
 
     await updateUserStudentEligibility(
       clerkUser.id,
       {
-        status: 'pending',
-        method: 'student_id_upload',
+        status: isManualFallback ? 'pending_manual_review' : 'pending',
+        method: isManualFallback ? 'user_requested_manual_review' : 'student_id_upload',
         institution: collegeName,
         verificationId,
         submittedAt: nowIso,
@@ -980,13 +991,15 @@ app.post('/api/eligibility/student-id', async (req, res) => {
       email
     );
 
-    await enqueueVerificationJob(verificationId);
+    if (!isManualFallback) {
+      await enqueueVerificationJob(verificationId);
+    }
     await delCache('cache:admin:verifications');
 
     return res.status(202).json({
       success: true,
       studentEligibility: {
-        status: 'pending',
+        status: isManualFallback ? 'pending_manual_review' : 'pending',
         verificationId,
       },
     });
