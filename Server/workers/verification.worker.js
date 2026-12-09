@@ -5,6 +5,7 @@ import { connectDB, Verification, updateUserStudentEligibility } from '../db.js'
 import { redisConnection } from '../queues/verification.queue.js';
 import { analyzeStudentIdWithGroq } from '../services/ocr.js';
 import { doesCollegeMatch } from '../services/collegeMatch.js';
+import { downloadVerificationDocument } from '../services/cloudinary.js';
 
 const GROQ_RPM_LIMIT = Number(process.env.GROQ_RPM_LIMIT) || 20;
 let worker = null;
@@ -74,7 +75,7 @@ async function processVerificationJob(job) {
   let ocrResult;
   try {
     ocrResult = await analyzeStudentIdWithGroq(
-      record.idCardBase64,
+      record.idCardBase64 || await downloadVerificationDocument(record),
       record.institution,
       record.studentIdNumber
     );
