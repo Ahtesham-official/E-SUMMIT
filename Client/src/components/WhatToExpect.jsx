@@ -79,7 +79,7 @@ const WhatToExpect = () => {
     },
     {
       id: '07',
-      title: 'PANEL DISCUSSION',
+      title: 'PANEL DISCUSSIONS',
       desc: 'Industry experts discuss key trends, challenges and opportunities.',
       date: '21ST & 22ND JAN 2027',
       icon: MessagesSquare,
@@ -124,12 +124,12 @@ const WhatToExpect = () => {
     },
     {
       id: '12',
-      title: 'PITCHING COMPETITIONS',
-      desc: 'Present your startup idea, validate it with experts and compete for recognition and opportunities.',
+      title: 'OPEN STAGE PITCHING',
+      desc: 'Take the main stage to pitch your startup live before investors, founders, and industry leaders.',
       date: '21ST & 22ND JAN 2027',
       icon: Trophy,
-      categories: ['competitions', 'pitching'],
-      categoryLabel: 'Competition & Pitching',
+      categories: ['pitching'],
+      categoryLabel: 'Pitching Event',
     },
     {
       id: '13',

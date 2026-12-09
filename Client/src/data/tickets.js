@@ -26,7 +26,7 @@ export const tickets = [
   },
   {
     slug: 'delegate-pass-student',
-    name: 'Delegate Pass (Students)',
+    name: 'Student Delegate Pass',
     price: 399,
     originalPrice: 799,
     konfhubTicketId: env.VITE_KONFHUB_DELEGATE_STUDENT_TICKET_ID || '128723',
@@ -50,7 +50,7 @@ export const tickets = [
   },
   {
     slug: 'founder-pass-student',
-    name: 'Founder Pass (Students)',
+    name: 'Student Founder Pass',
     price: 649,
     originalPrice: 1299,
     konfhubTicketId: env.VITE_KONFHUB_FOUNDER_STUDENT_TICKET_ID || '128724',
@@ -58,7 +58,7 @@ export const tickets = [
     tag: 'Popular • Student',
     shortDescription: 'Student founder access to roundtables, investors & operators.',
     description:
-      'Tailored for student founders, campus builders, and early-stage student operators. Unlock curated founder roundtables, breakout sessions, and direct networking with active seed and angel investors.',
+      'All benefits of Delegate Pass. Tailored for student founders, campus builders, and early-stage student operators. Unlock curated founder roundtables, breakout sessions, and direct networking with active seed and angel investors.',
     inclusions: [
       'Exclusive Founder Roundtable & Closed-door sessions',
       'Speed-networking mixer with Angel Investors & VCs',
@@ -104,7 +104,7 @@ export const tickets = [
     tag: 'Founder Special',
     shortDescription: 'Curated networking with top founders, angels & operators.',
     description:
-      'Tailored specifically for startup founders, co-founders, and early-stage operators. Unlock curated founder-only roundtables, closed-door breakout sessions, and direct access to active seed and angel investors.',
+      'All benefits of Delegate Pass. Tailored specifically for startup founders, co-founders, and early-stage operators. Unlock curated founder-only roundtables, closed-door breakout sessions, and direct access to active seed and angel investors.',
     inclusions: [
       'Exclusive Founder Roundtable & Closed-door sessions',
       'Speed-networking mixer with Angel Investors & VCs',
@@ -120,7 +120,7 @@ export const tickets = [
   },
   {
     slug: 'inner-circle-pass-student',
-    name: 'Inner Circle Pass (Students)',
+    name: 'Student Inner Circle Pass',
     price: 1499,
     originalPrice: 2499,
     konfhubTicketId: env.VITE_KONFHUB_INNER_CIRCLE_STUDENT_TICKET_ID || '128725',
@@ -128,7 +128,7 @@ export const tickets = [
     tag: 'All-Access • Student',
     shortDescription: 'All-access student pass with speaker lounge & executive mixers.',
     description:
-      "Experience E-Summit '27 with unrestricted access at a verified student rate. Join top speakers, thought leaders, and event patrons in private lounges and high-level networking mixers.",
+      "All benefits of Founder Pass. Experience E-Summit '27 with unrestricted access at a verified student rate. Join top speakers, thought leaders, and event patrons in private lounges and high-level networking mixers.",
     inclusions: [
       'Unrestricted access to all event zones, workshops & panels',
       'Green room & Speaker Lounge access privileges',
@@ -151,7 +151,7 @@ export const tickets = [
     tag: 'All-Access',
     shortDescription: 'All-access pass with speaker lounge & curated dinners.',
     description:
-      "Experience E-Summit '27 with complete unfettered access. Join top speakers, thought leaders, and event patrons in private lounges and high-level networking dinners.",
+      "All benefits of Founder Pass. Experience E-Summit '27 with complete unfettered access. Join top speakers, thought leaders, and event patrons in private lounges and high-level networking dinners.",
     inclusions: [
       'Unrestricted access to all event zones, workshops & panels',
       'Green room & Speaker Lounge access privileges',
@@ -232,6 +232,28 @@ export const tickets = [
       tcetOnly: false,
       studentVerification: false,
       note: 'Open to startups, ventures, and founding teams.',
+    },
+  },
+  {
+    slug: 'brand-promotion-pass',
+    name: 'Brand Promotion Pass',
+    price: 19999,
+    konfhubTicketId: env.VITE_KONFHUB_BRAND_PROMOTION_TICKET_ID || '128727',
+    requiresStudentVerification: false,
+    tag: 'Brand Partner',
+    shortDescription: 'All benefits of VIP pass, brand promotion, 6x4 stall & product launch.',
+    description:
+      'Deliverables: All benefits of VIP pass, Brand promotion, Premium startup stall (6x4), and Product launch opportunity.',
+    inclusions: [
+      'All benefits of VIP pass',
+      'Brand promotion',
+      'Premium startup stall (6x4)',
+      'Product launch opportunity',
+    ],
+    eligibility: {
+      tcetOnly: false,
+      studentVerification: false,
+      note: 'Open to brands, startups, and sponsors.',
     },
   },
 ];

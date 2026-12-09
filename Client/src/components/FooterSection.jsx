@@ -311,7 +311,7 @@ const FooterSection = () => {
                       <a
                         href={link.path}
                         onClick={(e) => handleLinkClick(e, link.name, link.path)}
-                        className={`text-xs inline-flex items-center gap-1 transition-all duration-300 ${
+                        className={`text-sm inline-flex items-center gap-1 transition-all duration-300 ${
                           isSelected
                             ? 'text-[#e11d48] font-semibold translate-x-1'
                             : 'text-[#0c1938]/75 hover:text-[#e11d48] hover:translate-x-0.5'
@@ -344,7 +344,7 @@ const FooterSection = () => {
                       <a
                         href={link.path}
                         onClick={(e) => handleLinkClick(e, link.name, link.path)}
-                        className={`text-xs inline-flex items-center gap-1 transition-all duration-300 ${
+                        className={`text-sm inline-flex items-center gap-1 transition-all duration-300 ${
                           isSelected
                             ? 'text-[#e11d48] font-semibold translate-x-1'
                             : 'text-[#0c1938]/75 hover:text-[#e11d48] hover:translate-x-0.5'
@@ -447,7 +447,7 @@ const FooterSection = () => {
           </div>
 
           {/* 4. BOTTOM COPYRIGHT BAR */}
-          <div className="pt-4 border-t border-[#ebdcd5] flex flex-col md:flex-row items-center justify-between gap-2.5 text-[11px] text-[#0c1938]/70">
+          <div className="pt-4 border-t border-[#ebdcd5] flex flex-col md:flex-row items-center justify-between gap-2.5 text-xs text-[#0c1938]/70">
             <p className="text-center md:text-left leading-normal">
               &copy; 2027 TCET E-Summit | EDIC, Thakur College of Engineering and Technology. All rights reserved.
             </p>
