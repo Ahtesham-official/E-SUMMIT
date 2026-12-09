@@ -287,7 +287,65 @@ function requireAdminAuth(req, res, next) {
 // ── In-Memory State & Stores ──────────────────────────────────────────────────
 // For production, these can be mapped to MongoDB or Redis
 const eligibilityStore = new Map(); // userId -> { status, method, email, institution, verifiedAt, updatedAt }
-const emailOtpStore = new Map();    // email -> { otp, expiresAt, attempts, userId, institution }
+const EMAIL_OTP_TTL_SECONDS = 600;
+const EMAIL_OTP_MAX_ATTEMPTS = 5;
+const EMAIL_OTP_MAX_RESENDS = 5;
+const getEmailOtpKey = (emailNorm) => `emailotp:${emailNorm}`;
+const getEmailOtpResendKey = (emailNorm) => `emailotp:resend:${emailNorm}`;
+
+const CONFIRM_OTP_LUA = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then
+  return {'NOT_FOUND'}
+end
+local rec = cjson.decode(raw)
+local nowMs = tonumber(ARGV[2])
+local maxAttempts = tonumber(ARGV[3])
+if rec.expiresAt and nowMs > tonumber(rec.expiresAt) then
+  redis.call('DEL', KEYS[1])
+  return {'EXPIRED'}
+end
+rec.attempts = (rec.attempts or 0) + 1
+if rec.attempts > maxAttempts then
+  redis.call('DEL', KEYS[1])
+  return {'MAX_ATTEMPTS'}
+end
+if rec.otp ~= ARGV[1] then
+  redis.call('SET', KEYS[1], cjson.encode(rec), 'KEEPTTL')
+  return {'INVALID'}
+end
+redis.call('DEL', KEYS[1])
+return {'OK', rec.institution or ''}
+`;
+
+async function setEmailOtpRecord(emailNorm, record) {
+  if (!redisClient.isReady) throw new Error('Redis unavailable');
+  await redisClient.set(getEmailOtpKey(emailNorm), JSON.stringify(record), { EX: EMAIL_OTP_TTL_SECONDS });
+}
+
+async function deleteEmailOtpRecord(emailNorm) {
+  if (!redisClient.isReady) return;
+  await redisClient.del(getEmailOtpKey(emailNorm));
+}
+
+async function incrementEmailOtpResendCount(emailNorm) {
+  if (!redisClient.isReady) throw new Error('Redis unavailable');
+  const key = getEmailOtpResendKey(emailNorm);
+  const count = await redisClient.incr(key);
+  if (count === 1) {
+    await redisClient.expire(key, EMAIL_OTP_TTL_SECONDS);
+  }
+  return count;
+}
+
+async function confirmEmailOtpAtomic(emailNorm, submittedOtp) {
+  if (!redisClient.isReady) throw new Error('Redis unavailable');
+  return redisClient.eval(CONFIRM_OTP_LUA, {
+    keys: [getEmailOtpKey(emailNorm)],
+    arguments: [submittedOtp, String(Date.now()), String(EMAIL_OTP_MAX_ATTEMPTS)],
+  });
+}
+
 const ordersStore = new Map();      // orderId -> orderRecord
 const idempotencyStore = new Map(); // key -> orderId
 
@@ -675,23 +733,34 @@ app.post('/api/eligibility/email/start', otpLimiter, async (req, res) => {
       });
     }
 
-    // Rate limiting: check recent OTP
-    const existing = emailOtpStore.get(emailNorm);
-    if (existing && existing.expiresAt > Date.now() && existing.attempts >= 5) {
+    // Rate limiting: separate persistent resend counter in shared Redis
+    let resendCount;
+    try {
+      resendCount = await incrementEmailOtpResendCount(emailNorm);
+    } catch (redisErr) {
+      console.error('[Redis OTP] Resend counter failed:', redisErr.message);
+      return res.status(503).json({ success: false, message: 'Verification service temporarily unavailable. Please try again.' });
+    }
+    if (resendCount > EMAIL_OTP_MAX_RESENDS) {
       return res.status(429).json({ success: false, message: 'Too many OTP requests. Please try again in 10 minutes.' });
     }
 
     // Generate 6-digit cryptographic OTP
     const otp = Math.floor(100000 + crypto.randomInt(900000)).toString();
-    const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+    const expiresAt = Date.now() + EMAIL_OTP_TTL_SECONDS * 1000; // 10 minutes
 
-    emailOtpStore.set(emailNorm, {
-      otp,
-      expiresAt,
-      attempts: 0,
-      userId: clerkUser.id,
-      institution: collegeName || domain
-    });
+    try {
+      await setEmailOtpRecord(emailNorm, {
+        otp,
+        expiresAt,
+        attempts: 0,
+        userId: clerkUser.id,
+        institution: collegeName || domain
+      });
+    } catch (redisErr) {
+      console.error('[Redis OTP] Write failed:', redisErr.message);
+      return res.status(503).json({ success: false, message: 'Verification service temporarily unavailable. Please try again.' });
+    }
 
     const brevoApiKey = process.env.BREVO_API_KEY || '';
     const brevoSenderEmail = process.env.BREVO_SENDER_EMAIL || SMTP_USER || 'edictcetmumbai@gmail.com';
@@ -732,7 +801,7 @@ app.post('/api/eligibility/email/start', otpLimiter, async (req, res) => {
         }
       } catch (mailErr) {
         console.error('[Brevo] Failed to send OTP email:', mailErr.message);
-        emailOtpStore.delete(emailNorm);
+        await deleteEmailOtpRecord(emailNorm).catch(() => {});
         return res.status(502).json({
           success: false,
           message: 'Failed to send verification email. Please try again later.',
@@ -749,16 +818,16 @@ app.post('/api/eligibility/email/start', otpLimiter, async (req, res) => {
         });
       } catch (mailErr) {
         console.error('[Nodemailer] Failed to send OTP email:', mailErr.message);
-        emailOtpStore.delete(emailNorm);
+        await deleteEmailOtpRecord(emailNorm).catch(() => {});
         return res.status(502).json({
           success: false,
           message: 'Failed to send verification email. Please try again later.',
         });
       }
     } else {
-      console.warn(`[STUDENT VERIFICATION OTP] BREVO_API_KEY / SMTP not set. OTP for ${emailNorm}: ${otp}`);
+      console.warn('[STUDENT VERIFICATION OTP] BREVO_API_KEY / SMTP not configured.');
       if (process.env.NODE_ENV === 'production') {
-        emailOtpStore.delete(emailNorm);
+        await deleteEmailOtpRecord(emailNorm).catch(() => {});
         return res.status(500).json({
           success: false,
           message: 'Email service is not configured on the server.',
@@ -788,24 +857,29 @@ app.post('/api/eligibility/email/confirm', otpLimiter, async (req, res) => {
     }
 
     const emailNorm = collegeEmail.toLowerCase().trim();
-    const record = emailOtpStore.get(emailNorm);
+    let result;
+    try {
+      result = await confirmEmailOtpAtomic(emailNorm, otp.trim());
+    } catch (redisErr) {
+      console.error('[Redis OTP] Atomic confirm failed:', redisErr.message);
+      return res.status(503).json({ success: false, message: 'Verification service temporarily unavailable. Please try again.' });
+    }
 
-    if (!record) {
+    const [statusCode, institution] = Array.isArray(result) ? result : ['NOT_FOUND'];
+
+    if (statusCode === 'NOT_FOUND') {
       return res.status(400).json({ success: false, message: 'No pending verification request for this email. Please request a new OTP.' });
     }
 
-    if (Date.now() > record.expiresAt) {
-      emailOtpStore.delete(emailNorm);
+    if (statusCode === 'EXPIRED') {
       return res.status(400).json({ success: false, message: 'OTP has expired. Please request a new code.' });
     }
 
-    record.attempts = (record.attempts || 0) + 1;
-    if (record.attempts > 5) {
-      emailOtpStore.delete(emailNorm);
+    if (statusCode === 'MAX_ATTEMPTS') {
       return res.status(429).json({ success: false, message: 'Maximum attempts exceeded. Please restart verification.' });
     }
 
-    if (record.otp !== otp.trim()) {
+    if (statusCode === 'INVALID') {
       return res.status(400).json({ success: false, message: 'Incorrect OTP. Please check and try again.' });
     }
 
@@ -814,13 +888,13 @@ app.post('/api/eligibility/email/confirm', otpLimiter, async (req, res) => {
       status: 'verified',
       method: 'college_email_otp',
       email: emailNorm,
-      institution: record.institution,
+      institution: institution || emailNorm.split('@')[1],
       verifiedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
 
     eligibilityStore.set(clerkUser.id, verificationRecord);
-    emailOtpStore.delete(emailNorm);
+    await updateUserStudentEligibility(clerkUser.id, verificationRecord, emailNorm);
 
     return res.json({
       success: true,
