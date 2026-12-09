@@ -12,26 +12,47 @@ export class KeyPoolExhaustedError extends Error {
 }
 
 /**
- * Parse GROQ_API_KEYS (comma-separated, trimmed, non-empty, deduped),
- * falling back to GROQ_API_KEY for single-key setups.
+ * Parse Groq API keys from all supported env formats, in priority order:
+ * (a) GROQ_API_KEYS (comma-separated)
+ * (b) GROQ_API_KEY_<N> (numbered env vars, sorted numerically)
+ * (c) GROQ_API_KEY (single key)
+ * Trims, drops empties, and dedupes while preserving order.
  */
 export function parseGroqApiKeys(env = process.env) {
-  const rawList = env?.GROQ_API_KEYS;
-  if (typeof rawList === 'string' && rawList.trim().length > 0) {
-    const seen = new Set();
-    const keys = [];
-    for (const part of rawList.split(',')) {
-      const trimmed = part.trim();
-      if (trimmed && !seen.has(trimmed)) {
-        seen.add(trimmed);
-        keys.push(trimmed);
-      }
+  const seen = new Set();
+  const keys = [];
+
+  const addKey = (raw) => {
+    if (typeof raw !== 'string') return;
+    const trimmed = raw.trim();
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      keys.push(trimmed);
     }
-    if (keys.length > 0) return keys;
+  };
+
+  if (typeof env?.GROQ_API_KEYS === 'string' && env.GROQ_API_KEYS.trim().length > 0) {
+    for (const part of env.GROQ_API_KEYS.split(',')) {
+      addKey(part);
+    }
   }
 
-  const single = typeof env?.GROQ_API_KEY === 'string' ? env.GROQ_API_KEY.trim() : '';
-  return single ? [single] : [];
+  if (env && typeof env === 'object') {
+    const numbered = Object.keys(env)
+      .map((name) => {
+        const match = /^GROQ_API_KEY_(\d+)$/.exec(name);
+        return match ? { name, num: Number(match[1]) } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.num - b.num);
+
+    for (const { name } of numbered) {
+      addKey(env[name]);
+    }
+  }
+
+  addKey(env?.GROQ_API_KEY);
+  return keys;
 }
 
 export function getKeyId(key) {

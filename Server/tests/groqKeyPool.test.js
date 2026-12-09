@@ -7,21 +7,51 @@ import {
   getKeyId,
 } from '../services/groqKeyPool.js';
 
-test('parseGroqApiKeys trims, drops empties, dedupes, and falls back to GROQ_API_KEY', () => {
+test('parseGroqApiKeys trims, drops empties, dedupes, and merges all env formats', () => {
   assert.deepEqual(
     parseGroqApiKeys({ GROQ_API_KEYS: '  key-a , , key-b, key-a ,  key-c  ' }),
     ['key-a', 'key-b', 'key-c']
   );
 
+  // Numbered vars with gaps sorted numerically (_2 before _10)
   assert.deepEqual(
-    parseGroqApiKeys({ GROQ_API_KEYS: ' ,  , ', GROQ_API_KEY: '  single-key  ' }),
-    ['single-key']
+    parseGroqApiKeys({
+      GROQ_API_KEY_10: 'key-10',
+      GROQ_API_KEY_2: 'key-2',
+      GROQ_API_KEY_1: 'key-1',
+      GROQ_API_KEY_5: '   ',
+    }),
+    ['key-1', 'key-2', 'key-10']
   );
 
+  // Merge and dedupe mixed formats (GROQ_API_KEYS + GROQ_API_KEY_<N> + GROQ_API_KEY)
   assert.deepEqual(
-    parseGroqApiKeys({ GROQ_API_KEY: 'single-key' }),
-    ['single-key']
+    parseGroqApiKeys({
+      GROQ_API_KEYS: 'key-a, key-b',
+      GROQ_API_KEY_2: 'key-b',
+      GROQ_API_KEY_1: 'key-c',
+      GROQ_API_KEY: 'key-a',
+    }),
+    ['key-a', 'key-b', 'key-c']
   );
+
+  // 1 / 3 / 10 keys via numbered vars
+  const oneKey = parseGroqApiKeys({ GROQ_API_KEY: 'only-key' });
+  assert.equal(oneKey.length, 1);
+
+  const threeKeys = parseGroqApiKeys({
+    GROQ_API_KEY_1: 'k1',
+    GROQ_API_KEY_2: 'k2',
+    GROQ_API_KEY_3: 'k3',
+  });
+  assert.equal(threeKeys.length, 3);
+
+  const tenEnv = {};
+  for (let i = 1; i <= 10; i += 1) tenEnv[`GROQ_API_KEY_${i}`] = `k${i}`;
+  const tenKeys = parseGroqApiKeys(tenEnv);
+  assert.equal(tenKeys.length, 10);
+  assert.equal(tenKeys[1], 'k2');
+  assert.equal(tenKeys[9], 'k10');
 
   assert.deepEqual(parseGroqApiKeys({}), []);
 });
