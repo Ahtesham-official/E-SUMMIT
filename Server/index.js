@@ -1396,6 +1396,8 @@ app.get('/api/my-tickets', async (req, res) => {
   }
 
   try {
+      const validationWarnings = [];
+
     const storedRegistrations = await getUserPassRegistrations({
       userId: clerkUser.id,
       email,

@@ -97,11 +97,10 @@ const Navbar = ({ animate, onRegisterClick }) => {
         <img
           src={scrolled ? '/apple-touch-icon.png' : '/esummit27-logo.png'}
           alt="E-SUMMIT Logo"
-          className={`object-contain cursor-pointer transition-all duration-300 ${
-            scrolled
-              ? 'h-9 w-9 sm:h-10 sm:w-10 rounded-xl'
-              : 'h-10 sm:h-12 md:h-14 w-auto max-h-12 md:max-h-14'
-          }`}
+          className={`object-contain cursor-pointer transition-all duration-300 ${scrolled
+            ? 'h-12 w-12 sm:h-10 sm:w-10 rounded-xl'
+            : 'h-10 sm:h-12 md:h-14 w-auto max-h-12 md:max-h-14'
+            }`}
         />
       </Link>
 
