@@ -351,9 +351,21 @@ const StudentVerificationModal = ({
         {/* Content Body */}
         <div className="p-6 space-y-4">
           {errorMsg && (
-            <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
+            <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl space-y-2.5">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{errorMsg}</span>
+              </div>
+              {activeTab === 'idCard' && fileBase64 && collegeName.trim() && (
+                <button
+                  type="button"
+                  onClick={handleManualReviewFallback}
+                  disabled={loading}
+                  className="w-full py-2 px-3 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs border border-amber-300 transition-colors disabled:opacity-50"
+                >
+                  Submit for Manual Review Instead →
+                </button>
+              )}
             </div>
           )}
 

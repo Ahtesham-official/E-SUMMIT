@@ -923,6 +923,7 @@ app.post('/api/eligibility/student-id', async (req, res) => {
 
   try {
     const { collegeName, studentIdNumber, idCardBase64, academicYear, forceManualReview } = req.body;
+    const isManualFallback = Boolean(forceManualReview);
 
     if (typeof collegeName !== 'string' || !collegeName.trim() || !idCardBase64) {
       return res.status(400).json({ success: false, message: 'College name and ID card image are required.' });
