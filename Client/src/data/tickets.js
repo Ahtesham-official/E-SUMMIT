@@ -30,7 +30,7 @@ export const tickets = [
     tag: 'Student Discounted',
     shortDescription: 'Subsidized 2-day conference pass for verified college students.',
     description:
-      'Designed for aspiring technologists, builders, and student entrepreneurs from recognized institutions. Experience high-impact keynotes, panel debates, and the startup expo at an exclusive student rate.',
+      'Designed for aspiring technologists, builders, and student entrepreneurs from recognized institutions. Experience high-impact keynotes, panel discussions, and the startup expo at an exclusive student rate.',
     inclusions: [
       'Attend 2 Panel Discussions.',
       'Participate 2 Competitions.',
@@ -210,8 +210,8 @@ export const tickets = [
     description:
       'The flagship pitching opportunity for startups, growth-stage ventures, and entrepreneurs. Take the main stage before a grand jury of venture capitalists and angel syndicates, showcase market traction, and pitch for strategic capital.',
     inclusions: [
-      'On-Stage Pitching Opportunity.',
       'All VIP pass benefits.',
+      'On-Stage Pitching Opportunity.',
       'Recognition & Visibility Across E-Summit Branding.',
       'Only 6 slots available.',
     ],
@@ -224,7 +224,7 @@ export const tickets = [
   {
     slug: 'brand-promotion-pass',
     name: 'Brand Promotion Pass',
-    price: 19999,
+    price: 18000,
     konfhubTicketId: env.VITE_KONFHUB_BRAND_PROMOTION_TICKET_ID || '128727',
     requiresStudentVerification: false,
     tag: 'Brand Partner',
@@ -234,7 +234,9 @@ export const tickets = [
     inclusions: [
       'All benefits of VIP pass',
       'Brand promotion',
-      'Premium startup stall (6x4)',
+      'Premium networking',
+      'Premium startup stall (4x4x7)',
+      'Logo placement on all the promotions of the event',
       'Product launch opportunity',
     ],
     eligibility: {
