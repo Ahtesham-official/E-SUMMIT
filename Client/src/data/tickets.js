@@ -12,11 +12,7 @@ export const tickets = [
     description:
       'Exclusive complimentary pass reserved strictly for active students of Thakur College of Engineering and Technology (TCET). Grants seamless entry to keynote auditoriums, startup exhibitions, and technical tracks across both event days.',
     inclusions: [
-      'Access to Day 1 & Day 2 Keynotes & Founder Talks',
-      'Entry to Startup Expo & Innovation Booths',
-      'Interactive Q&A access with industry leaders',
-      "Official E-Summit '27 Digital Certificate of Participation",
-      'Complimentary Delegate Kit & Badge at TCET desk',
+      "All-access entry to E-Summit '27 events.",
     ],
     eligibility: {
       tcetOnly: true,
@@ -36,11 +32,11 @@ export const tickets = [
     description:
       'Designed for aspiring technologists, builders, and student entrepreneurs from recognized institutions. Experience high-impact keynotes, panel debates, and the startup expo at an exclusive student rate.',
     inclusions: [
-      'Full 2-day conference badge & delegate materials',
-      'Access to all Keynotes, Panel Debates & Ecosystem Tracks',
-      'Entry to the Startup Expo showcase arena',
-      'Networking lounge access with fellow student innovators',
-      "Official E-Summit '27 Digital Certificate of Participation",
+      'Attend 2 Panel Discussions.',
+      'Participate 2 Competitions.',
+      'Attend Guest Speaker Session.',
+      'Explore Startup Expo and Internship Fair.',
+      'Startup Youth Conclave For E-Cells.',
     ],
     eligibility: {
       tcetOnly: false,
@@ -60,11 +56,10 @@ export const tickets = [
     description:
       'All benefits of Delegate Pass. Tailored for student founders, campus builders, and early-stage student operators. Unlock curated founder roundtables, breakout sessions, and direct networking with active seed and angel investors.',
     inclusions: [
-      'Exclusive Founder Roundtable & Closed-door sessions',
-      'Speed-networking mixer with Angel Investors & VCs',
-      'Access to Startup Expo & Product Demo arenas',
-      "E-Summit '27 Student Founder Directory listing",
-      'Premium Student Founder welcome kit',
+      'All Delegate Pass benefits.',
+      'Demo Day Pitching.',
+      'The Incubator Summit Pitching.',
+      'Premium Seating.',
     ],
     eligibility: {
       tcetOnly: false,
@@ -83,11 +78,11 @@ export const tickets = [
     description:
       'For professionals, corporate delegates, and domain specialists looking to gain strategic market intelligence and build lasting connections across the entrepreneurial ecosystem.',
     inclusions: [
-      'Full 2-day conference badge & delegate materials',
-      'Access to all Keynotes, Panel Debates & Ecosystem Tracks',
-      'Exclusive networking arena with corporate partners & investors',
-      'Priority seating in keynote halls',
-      'Delegate lounge access with refreshments',
+      'Attend 2 Panel Discussions.',
+      'Participate 2 Competitions.',
+      'Attend Guest Speaker Session.',
+      'Explore Startup Expo and Internship Fair.',
+      'Startup Youth Conclave For E-Cells.',
     ],
     eligibility: {
       tcetOnly: false,
@@ -106,11 +101,10 @@ export const tickets = [
     description:
       'All benefits of Delegate Pass. Tailored specifically for startup founders, co-founders, and early-stage operators. Unlock curated founder-only roundtables, closed-door breakout sessions, and direct access to active seed and angel investors.',
     inclusions: [
-      'Exclusive Founder Roundtable & Closed-door sessions',
-      'Speed-networking mixer with Angel Investors & VCs',
-      "E-Summit '27 Founder Directory listing",
-      'Access to VIP Networking Luncheon on Day 2',
-      'Premium Founder Delegate welcome kit',
+      'All Delegate Pass benefits.',
+      'Demo Day Pitching.',
+      'The Incubator Summit Pitching.',
+      'Premium Seating.',
     ],
     eligibility: {
       tcetOnly: false,
@@ -130,11 +124,10 @@ export const tickets = [
     description:
       "All benefits of Founder Pass. Experience E-Summit '27 with unrestricted access at a verified student rate. Join top speakers, thought leaders, and event patrons in private lounges and high-level networking mixers.",
     inclusions: [
-      'Unrestricted access to all event zones, workshops & panels',
-      'Green room & Speaker Lounge access privileges',
-      'Invitation to the Executive Networking Mixer',
-      'Dedicated concierge check-in at registration',
-      "Exclusive E-Summit '27 Merch Hamper",
+      "All Founder's Pass Benefits.",
+      'TTMD Pitching.',
+      "Founders' Meetup.",
+      'Premium Seating.',
     ],
     eligibility: {
       tcetOnly: false,
@@ -153,11 +146,10 @@ export const tickets = [
     description:
       "All benefits of Founder Pass. Experience E-Summit '27 with complete unfettered access. Join top speakers, thought leaders, and event patrons in private lounges and high-level networking dinners.",
     inclusions: [
-      'Unrestricted access to all event zones, workshops & panels',
-      'Green room & Speaker Lounge access privileges',
-      'Invitation to the private Executive Networking Mixer',
-      'Dedicated concierge check-in at registration',
-      "Exclusive E-Summit '27 Executive Merch Hamper",
+      "All Founder's Pass Benefits.",
+      'TTMD Pitching.',
+      "Founders' Meetup.",
+      'Premium Seating.',
     ],
     eligibility: {
       tcetOnly: false,
@@ -176,11 +168,9 @@ export const tickets = [
     description:
       'The ultimate premium summit experience. Enjoy front-row keynote seating, access to VIP private suites, complimentary gourmet hospitality, and personal networking with keynote headliners.',
     inclusions: [
-      'Front-row reserved seating across all auditoriums',
-      'Unlimited VIP Lounge & Executive Suite access',
-      'Complimentary invitation to the E-Summit Gala Banquet',
-      'Priority VIP fast-track entry & reserved valet parking',
-      'Commemorative VIP Memento & Luxury Hamper',
+      'All Inner Circle Benefits.',
+      'Premium VIP seating.',
+      'Networking Lunch & High-tea with Investors.',
     ],
     eligibility: {
       tcetOnly: false,
@@ -199,11 +189,9 @@ export const tickets = [
     description:
       'Showcase your brand, hire top talent, and acquire high-intent users with a dedicated physical exhibition pavilion in the main convention concourse.',
     inclusions: [
-      'Dedicated 6x6 ft branded exhibition booth with table & power',
-      'Banner placements across the exhibition arena',
-      '4 Exhibitor passes with full conference access',
-      'Listing in official event map & digital app directory',
-      'Opportunity to distribute promotional collateral in delegate kits',
+      'All Inner Circle Benefits.',
+      'Showcase to a High-Footfall, Startup-Focused Audience.',
+      'Digital Screen Visibility (Limited).',
     ],
     eligibility: {
       tcetOnly: false,
@@ -222,11 +210,10 @@ export const tickets = [
     description:
       'The flagship pitching opportunity for startups, growth-stage ventures, and entrepreneurs. Take the main stage before a grand jury of venture capitalists and angel syndicates, showcase market traction, and pitch for strategic capital.',
     inclusions: [
-      'Guaranteed Main Stage Pitch slot with Live Jury Q&A',
-      'One-on-one VC speed meeting sessions post-pitch',
-      '4 Full Delegate passes for core founding team members',
-      'Extensive press & social media coverage feature',
-      'Full VIP Lounge & Networking Dinner access',
+      'On-Stage Pitching Opportunity.',
+      'All VIP pass benefits.',
+      'Recognition & Visibility Across E-Summit Branding.',
+      'Only 6 slots available.',
     ],
     eligibility: {
       tcetOnly: false,
