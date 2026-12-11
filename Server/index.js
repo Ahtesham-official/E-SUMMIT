@@ -24,6 +24,12 @@ import { createClient } from 'redis';
 import rateLimit from 'express-rate-limit';
 import { RedisStore } from 'rate-limit-redis';
 import nodemailer from 'nodemailer';
+import {
+  deleteVerificationDocument,
+  getVerificationDocumentUrl,
+  InvalidStudentDocumentError,
+  uploadVerificationDocument,
+} from './services/cloudinary.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -474,7 +480,7 @@ app.use(cors({
   },
   credentials: true
 }));
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '12mb' }));
 
 // ── Helper: extract & verify Clerk session token from Authorization header ────
 async function getVerifiedClerkUser(req) {
@@ -918,14 +924,8 @@ app.post('/api/eligibility/student-id', async (req, res) => {
   try {
     const { collegeName, studentIdNumber, idCardBase64, academicYear, forceManualReview } = req.body;
 
-    if (!collegeName || !idCardBase64) {
+    if (typeof collegeName !== 'string' || !collegeName.trim() || !idCardBase64) {
       return res.status(400).json({ success: false, message: 'College name and ID card image are required.' });
-    }
-
-    // Automated sanity check on upload
-    const isImage = idCardBase64.startsWith('data:image/') || idCardBase64.startsWith('data:application/pdf');
-    if (!isImage && idCardBase64.length < 50) {
-      return res.status(400).json({ success: false, message: 'Invalid ID document format.' });
     }
 
     if (!isDBConnected()) {
@@ -953,30 +953,31 @@ app.post('/api/eligibility/student-id', async (req, res) => {
     const userName = clerkUser.fullName || clerkUser.firstName || email.split('@')[0];
     const verificationId = 'VER-' + crypto.randomBytes(5).toString('hex').toUpperCase();
     const nowIso = new Date().toISOString();
+    const cloudinaryAsset = await uploadVerificationDocument(idCardBase64, verificationId);
 
-    const isManualFallback = Boolean(forceManualReview);
-
-    await Verification.create({
-      verificationId,
-      userId: clerkUser.id,
-      userEmail: email,
-      userName,
-      institution: collegeName,
-      studentIdNumber: studentIdNumber || 'NOT-SPECIFIED',
-      academicYear: academicYear || '2026-2027',
-      idCardBase64,
-      status: isManualFallback ? 'pending_manual_review' : 'processing',
-      submittedAt: new Date(),
-      ...(isManualFallback
-        ? {
-          aiAnalysis: {
-            tag: 'suspicious',
-            confidenceScore: 0,
-            reason: 'User requested manual review (OCR fallback).',
-          },
-        }
-        : {}),
-    });
+    try {
+      await Verification.create({
+        verificationId,
+        userId: clerkUser.id,
+        userEmail: email,
+        userName,
+        institution: collegeName.trim(),
+        studentIdNumber: studentIdNumber || 'NOT-SPECIFIED',
+        academicYear: academicYear || '2026-2027',
+        idCardBase64: '',
+        idCardPublicId: cloudinaryAsset.publicId,
+        idCardResourceType: cloudinaryAsset.resourceType,
+        idCardFormat: cloudinaryAsset.format,
+        idCardMimeType: cloudinaryAsset.mimeType,
+        status: 'processing',
+        submittedAt: new Date(),
+      });
+    } catch (err) {
+      await deleteVerificationDocument(cloudinaryAsset).catch((cleanupError) => {
+        console.error('[Cloudinary] Failed to remove unlinked student document:', cleanupError.message);
+      });
+      throw err;
+    }
 
     await updateUserStudentEligibility(
       clerkUser.id,
@@ -1004,6 +1005,9 @@ app.post('/api/eligibility/student-id', async (req, res) => {
       },
     });
   } catch (err) {
+    if (err instanceof InvalidStudentDocumentError) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
     console.error('[/api/eligibility/student-id] Error:', err);
     return res.status(500).json({ success: false, message: 'Failed to queue student ID verification: ' + err.message });
   }
@@ -1047,9 +1051,17 @@ app.get('/api/admin/verify-token', requireAdminAuth, (req, res) => {
 app.get('/api/admin/verifications', requireAdminAuth, cacheMiddleware(() => 'cache:admin:verifications', 15), async (req, res) => {
   try {
     const list = await Verification.find().sort({ submittedAt: -1 }).lean();
+    const verifications = list.map((record) => {
+      if (!record.idCardPublicId) return record;
+      const { idCardPublicId, idCardResourceType, idCardFormat, ...safeRecord } = record;
+      return {
+        ...safeRecord,
+        idCardBase64: getVerificationDocumentUrl(record, 30 * 60),
+      };
+    });
     return res.json({
       success: true,
-      verifications: list
+      verifications
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
