@@ -11,6 +11,7 @@ import { tickets } from './ticketsConfig.js';
 import {
   connectDB,
   User,
+  PassRegistration,
   Verification,
   syncSignedInUser,
   upsertPassRegistration,
@@ -1405,6 +1406,46 @@ app.get('/api/my-tickets', async (req, res) => {
     });
 
     const registrations = [...(storedRegistrations || [])];
+
+    // If user has any 'pending' pass in MongoDB (e.g. paid in KonfHub iframe without webhook),
+    // verify only those pending passes against KonfHub and promote them to 'registered'.
+    if (isDBConnected()) {
+      const pendingPasses = await PassRegistration.find({
+        status: 'pending',
+        $or: [
+          { userId: clerkUser.id },
+          { email: email.toLowerCase().trim() },
+        ],
+      }).lean();
+
+      for (const pending of pendingPasses) {
+        const ticket = tickets.find((t) => t.slug === pending.ticketSlug);
+        const ticketNumericId = extractNumericTicketId(pending.konfhubTicketId || ticket?.konfhubTicketId);
+        if (!ticketNumericId) continue;
+        try {
+          const { alreadyRegistered, data } = await checkExistingKonfHubRegistration(email, ticketNumericId);
+          if (alreadyRegistered) {
+            const promoted = await upsertPassRegistration({
+              userId: clerkUser.id,
+              userEmail: email,
+              userName: clerkUser.fullName || clerkUser.firstName || email.split('@')[0],
+              ticketSlug: pending.ticketSlug,
+              ticketName: pending.ticketName || ticket?.name || 'Registered Pass',
+              konfhubTicketId: ticketNumericId,
+              price: pending.price ?? ticket?.price ?? 0,
+              currency: pending.currency || ticket?.currency || 'INR',
+              orderId: pending.orderId,
+              status: 'registered',
+              source: 'konfhub_validation',
+              konfhubData: data,
+            });
+            registrations.push(promoted || { ...pending, status: 'registered' });
+          }
+        } catch (konfErr) {
+          console.warn(`[/api/my-tickets] Pending pass sync skipped for ${pending.ticketSlug}:`, konfErr.message);
+        }
+      }
+    }
 
     const passList = registrations.map((registration) => {
       const ticket = tickets.find((item) => item.slug === registration.ticketSlug);
