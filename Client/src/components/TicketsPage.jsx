@@ -94,9 +94,29 @@ const TicketsPage = () => {
     }
   };
 
-  const tickets = ticketCatalogue.filter((ticket) =>
-    isTCETStudent ? ticket.eligibility.tcetOnly : !ticket.eligibility.tcetOnly
-  );
+  const PASS_ORDER = [
+    'tcet-student-pass',
+    'delegate-pass-student',
+    'founder-pass-student',
+    'inner-circle-pass-student',
+    'delegate-pass',
+    'founders-pass',
+    'inner-circle-pass',
+    'vip-pass',
+    'exhibitors-pass',
+    'open-stage-pass',
+    'brand-promotion-pass',
+  ];
+
+  const tickets = ticketCatalogue
+    .filter((ticket) =>
+      isTCETStudent ? ticket.eligibility.tcetOnly : !ticket.eligibility.tcetOnly
+    )
+    .sort((a, b) => {
+      const ia = PASS_ORDER.indexOf(a.slug);
+      const ib = PASS_ORDER.indexOf(b.slug);
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    });
 
   const currentStudentEligibility =
     isSignedIn && eligibilityEmail === currentUserEmail ? studentEligibility : null;
@@ -330,7 +350,9 @@ const TicketsPage = () => {
                   tabIndex={0}
                   role="button"
                   aria-label={`Select ${t.name}`}
-                  className={`group relative flex flex-col justify-between bg-[#FDFDFE] border rounded-3xl p-6 sm:p-7 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1.5 cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-[#C0202A] ${isTCETPass
+                  className={`group relative flex flex-col justify-between bg-[#FDFDFE] border rounded-3xl p-6 sm:p-7 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1.5 cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-[#C0202A] ${
+                    t.slug === 'brand-promotion-pass' ? 'lg:col-start-2' : ''
+                  } ${isTCETPass
                       ? 'border-emerald-300 ring-2 ring-emerald-500/20'
                       : t.tag?.includes('Popular')
                         ? 'border-red-300 ring-2 ring-red-500/20'

@@ -87,18 +87,26 @@ const Navbar = ({ animate, onRegisterClick }) => {
     <nav
       ref={navRef}
       className={`fixed left-0 right-0 z-50 mx-auto flex items-center justify-between transition-all duration-500 ease-in-out ${scrolled
-          ? 'top-3 w-[90%] max-w-6xl h-[8vh] min-h-[56px] rounded-full px-6 md:px-8 bg-white/75 backdrop-blur-2xl border border-white/80 shadow-2xl shadow-[#0E2044]/10'
-          : 'top-0 w-full h-[10vh] min-h-[64px] px-6 md:px-10 nav rounded-none'
+        ? 'top-3 w-[90%] max-w-6xl h-[8vh] min-h-[56px] rounded-full px-6 md:px-8 bg-white/75 backdrop-blur-2xl border border-white/80 shadow-2xl shadow-[#0E2044]/10'
+        : 'top-0 w-full h-[10vh] min-h-[64px] px-6 md:px-10 nav rounded-none'
         }`}
       style={{ opacity: 0 }}
     >
       {/* Logo */}
       <Link to="/" className="flex items-center">
-        <img src="/esummit27-logo.svg" alt="E-SUMMIT Logo" className="h-10 sm:h-12 md:h-14 w-auto max-h-12 md:max-h-14 object-contain cursor-pointer transition-all duration-300" />
+        <img
+          src={scrolled ? '/apple-touch-icon.png' : '/esummit27-logo.png'}
+          alt="E-SUMMIT Logo"
+          className={`object-contain cursor-pointer transition-all duration-300 ${
+            scrolled
+              ? 'h-9 w-9 sm:h-10 sm:w-10 rounded-xl'
+              : 'h-10 sm:h-12 md:h-14 w-auto max-h-12 md:max-h-14'
+          }`}
+        />
       </Link>
 
       {/* Desktop Links */}
-      <div className="hidden md:flex items-center gap-6 lg:gap-8 navy font-[500] text-sm">
+      <div className="hidden md:flex items-center gap-6 lg:gap-8 navy font-[500] text-base">
         {links.map(link => (
           link.href.startsWith('/') && !link.href.includes('#') ? (
             <Link
@@ -217,8 +225,8 @@ const Navbar = ({ animate, onRegisterClick }) => {
 
       {/* Mobile Dropdown */}
       <div className={`absolute left-0 w-full flex flex-col items-center gap-6 py-8 md:hidden transition-all duration-300 shadow-xl ${scrolled
-          ? 'top-[calc(100%+10px)] bg-white/90 backdrop-blur-2xl rounded-2xl border border-white/80'
-          : 'top-[10vh] nav'
+        ? 'top-[calc(100%+10px)] bg-white/90 backdrop-blur-2xl rounded-2xl border border-white/80'
+        : 'top-[10vh] nav'
         } ${menuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
         {links.map(link => (
           link.href.startsWith('/') && !link.href.includes('#') ? (

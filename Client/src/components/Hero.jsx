@@ -98,7 +98,7 @@ const Hero = ({ animate, onRegisterClick }) => {
         {/* Hero Copy */}
         <div className="relative z-10 w-full px-5 pt-4 pb-3">
           <p className="text-[12px] font-bold tracking-[0.22em] text-[#D11D27] uppercase mb-1.5">
-            EDIC PRESENTS
+            AXIOS EDIC TCET PRESENTS
           </p>
 
           <h1 className="font-display text-[64px] min-[380px]:text-[70px] font-extrabold tracking-[-0.02em] leading-[0.88] text-[#081B3E] uppercase">
@@ -243,7 +243,7 @@ const Hero = ({ animate, onRegisterClick }) => {
             className="presented-by flex justify-start w-full text-[1.35rem] font-bold tracking-widest text-red-600 mb-2"
             style={{ opacity: 0 }}
           >
-            EDIC PRESENTS
+            AXIOS EDIC TCET PRESENTS
           </div>
 
           <div className="w-fit max-w-full flex flex-col items-start">
@@ -262,7 +262,7 @@ const Hero = ({ animate, onRegisterClick }) => {
             >
               <span className="shrink-0">IDEAS</span>
               <span className="h-[2px] grow mx-4 bg-[#0E2044]/40 rounded-full"></span>
-              <span className="shrink-0">PEOPLE</span>
+              <span className="shrink-0">INNOVATION</span>
               <span className="h-[2px] grow mx-4 bg-[#0E2044]/40 rounded-full"></span>
               <span className="shrink-0">IMPACT</span>
             </h2>
