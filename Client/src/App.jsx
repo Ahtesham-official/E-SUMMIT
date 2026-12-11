@@ -13,6 +13,7 @@ import BackgroundCircles from './components/BackgroundCircles'
 import { AuthProvider } from './context/AuthContext'
 
 const TicketsPage = lazy(() => import('./components/TicketsPage'))
+const EventsPage = lazy(() => import('./components/EventsPage'))
 const AllSpeakersPage = lazy(() => import('./components/AllSpeakersPage'))
 const MyTicketsPage = lazy(() => import('./components/MyTicketsPage'))
 const TeamPage = lazy(() => import('./components/TeamPage'))
@@ -66,7 +67,7 @@ const AppContent = () => {
   const isAdminRoute = location.pathname.startsWith('/admin')
 
   useEffect(() => {
-    const publicRoutes = ['/', '/tickets', '/speakers', '/team']
+    const publicRoutes = ['/', '/tickets', '/events', '/speakers', '/team']
     const canonicalLink = document.querySelector('link[rel="canonical"]')
     if (canonicalLink && publicRoutes.includes(location.pathname)) {
       const path = location.pathname === '/' ? '/' : location.pathname
@@ -89,6 +90,7 @@ const AppContent = () => {
           <Routes>
             <Route path="/" element={<MainPage loading={loading} onRegisterClick={handleRegisterClick} />} />
             <Route path="/tickets" element={<TicketsPage />} />
+            <Route path="/events" element={<EventsPage />} />
             <Route path="/speakers" element={<AllSpeakersPage />} />
             <Route path="/my-tickets" element={<MyTicketsPage />} />
             <Route path="/team" element={<TeamPage />} />
