@@ -1712,52 +1712,6 @@ app.get('/api/registrations/me', async (req, res) => {
   }
 });
 
-// ── Get current user's registered passes from MongoDB (no KonfHub call) ───────
-app.get('/api/my-tickets', async (req, res) => {
-  try {
-    const clerkUser = await getVerifiedClerkUser(req);
-    const email = getPrimaryEmail(clerkUser);
-    if (!isDBConnected()) {
-      return res.json({ success: true, data: [] });
-    }
-
-    const user = await User.findOne({
-      $or: [
-        { clerkId: clerkUser.id },
-        { userId: clerkUser.id },
-        ...(email ? [{ email: email.toLowerCase() }] : []),
-      ],
-    });
-
-    if (!user || !user.isRegistered || !user.registeredPass) {
-      return res.json({ success: true, data: [] });
-    }
-
-    return res.json({
-      success: true,
-      data: [
-        {
-          _id: String(user._id),
-          ticketId: user.orderId || `TKT-${user.konfhubTicketId || 'ES27'}`,
-          ticketName: user.registeredPass,
-          passName: user.registeredPass,
-          passSlug: user.registeredPassSlug,
-          qrToken: `ESUMMIT27-${user.clerkId || clerkUser.id}-${user.registeredPassSlug || 'PASS'}`,
-          status: 'active',
-          issuedAt: user.registeredAt || user.updatedAt,
-          eventId: {
-            title: `${user.registeredPass} — E-SUMMIT '27`,
-            date: '2027-01-21',
-            venue: 'TCET, Mumbai',
-          },
-        },
-      ],
-    });
-  } catch (err) {
-    return res.status(401).json({ success: false, message: 'Unauthorized: ' + err.message });
-  }
-});
-
 // ── KonfHub Webhook (updates paid pass status to 'registered' in MongoDB) ─────
 app.post('/api/webhooks/konfhub', async (req, res) => {
   try {
