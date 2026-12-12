@@ -452,6 +452,7 @@ const defaultAllowedOrigins = [
   'https://www.tcetesummit27.in',
   'http://localhost:5173',
   'http://localhost:3000',
+  'https://backend.tcetesummit27.in'
 ];
 
 const envFrontendUrl = process.env.FRONTEND_URL;
