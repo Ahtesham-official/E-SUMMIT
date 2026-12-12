@@ -1717,10 +1717,22 @@ app.get('/api/registrations/me', async (req, res) => {
 app.post('/api/webhooks/konfhub', async (req, res) => {
   try {
     const webhookSecret = process.env.KONFHUB_WEBHOOK_SECRET;
-    if (webhookSecret && req.headers['x-konfhub-secret'] !== webhookSecret) {
-      return res.status(401).json({ success: false, message: 'Invalid webhook secret.' });
+    if (!webhookSecret) {
+      console.error('[webhook] KONFHUB_WEBHOOK_SECRET is not set — rejecting');
+      return res.status(503).json({ success: false, message: 'Webhook not configured.' });
     }
-
+    const provided = Buffer.from(req.query.secret || req.headers['x-konfhub-secret']);
+    const expected = Buffer.from(webhookSecret);
+    const valid = provided.length === expected.length && crypto.timingSafeEqual(provided, expected);
+    if (!valid) {
+      return res.status(401).json({ success: false, message: "invalid webhook secret" });
+    }
+    const paymentStatus = String(payload.paymentStatus || payload.data?.payment_status || '').toLowerCase()
+    const SUCCESS = ['success', 'successful', 'paid', 'completed', 'captured']
+    if (!SUCCESS.includes(paymentStatus)) {
+      console.warn("[Webhook] Ignoring non success event :", paymentStatus || '(none)')
+      return res.json({ success: true, ignored: true })
+    }
     const payload = req.body || {};
     const email = (
       payload.email ||
