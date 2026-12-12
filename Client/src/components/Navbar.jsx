@@ -87,8 +87,8 @@ const Navbar = ({ animate, onRegisterClick }) => {
     <nav
       ref={navRef}
       className={`fixed left-0 right-0 z-50 mx-auto flex items-center justify-between transition-all duration-500 ease-in-out ${scrolled
-        ? 'top-3 w-[90%] max-w-6xl h-[8vh] min-h-[56px] rounded-full px-6 md:px-8 bg-white/75 backdrop-blur-2xl border border-white/80 shadow-2xl shadow-[#0E2044]/10'
-        : 'top-0 w-full h-[10vh] min-h-[64px] px-6 md:px-10 nav rounded-none'
+        ? 'top-3 w-[90%] max-w-6xl h-[8vh] min-h-[56px] rounded-full px-6 md:px-8 bg-white/90 backdrop-blur-2xl border border-white shadow-2xl shadow-[#0E2044]/10'
+        : 'top-0 w-full h-[10vh] min-h-[64px] px-6 md:px-10 rounded-none bg-[#F8F1F0] border-b border-[#0E2044]/10 shadow-sm'
         }`}
       style={{ opacity: 0 }}
     >
@@ -224,8 +224,8 @@ const Navbar = ({ animate, onRegisterClick }) => {
 
       {/* Mobile Dropdown */}
       <div className={`absolute left-0 w-full flex flex-col items-center gap-6 py-8 md:hidden transition-all duration-300 shadow-xl ${scrolled
-        ? 'top-[calc(100%+10px)] bg-white/90 backdrop-blur-2xl rounded-2xl border border-white/80'
-        : 'top-[10vh] nav'
+        ? 'top-[calc(100%+10px)] bg-white/95 backdrop-blur-2xl rounded-2xl border border-white/80'
+        : 'top-[10vh] bg-[#F8F1F0] border-b border-[#0E2044]/10'
         } ${menuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
         {links.map(link => (
           link.href.startsWith('/') && !link.href.includes('#') ? (
