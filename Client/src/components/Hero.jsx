@@ -219,7 +219,7 @@ const Hero = ({ animate, onRegisterClick }) => {
       {/* ==================== DESKTOP VIEW (UNCHANGED) ==================== */}
       <section
         id="hero"
-        className="hidden md:flex relative w-full min-h-screen h-screen flex-col justify-center px-10 md:px-16 overflow-hidden pt-[10vh]"
+        className="hidden md:flex relative w-full min-h-screen flex-col justify-center px-10 md:px-16 overflow-hidden pt-[calc(10vh+1rem)] pb-10"
       >
         <div className="absolute top-0 right-0 w-1/2 h-full flex justify-center items-center opacity-20 z-[-1] pointer-events-none">
           <h1 className="text-[35vw] font-bold text-transparent bg-clip-text bg-gradient-to-br from-[#E0B09D] to-[#E8E9F2]">
@@ -274,9 +274,7 @@ const Hero = ({ animate, onRegisterClick }) => {
               <span>21st &amp; 22nd January 2027</span>
             </div>
             <div className="flex items-center justify-start gap-3 text-gray-700 font-medium text-base">
-              <div className="w-5 h-5 flex justify-center items-center border border-gray-400 rounded-full opacity-70 shrink-0">
-                <span className="text-xs">📍</span>
-              </div>
+              <MapPin className="w-5 h-5 text-[#D11D27] shrink-0" strokeWidth={2} aria-hidden="true" />
               <span>TCET, Mumbai</span>
             </div>
           </div>
