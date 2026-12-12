@@ -228,11 +228,11 @@ export const tickets = [
     konfhubTicketId: env.VITE_KONFHUB_BRAND_PROMOTION_TICKET_ID || '128727',
     requiresStudentVerification: false,
     tag: 'Brand Partner',
-    shortDescription: 'All benefits of VIP pass, brand promotion, 6x4 stall & product launch.',
+    shortDescription: 'All benefits of VIP pass, brand promotion, 4x4x7 stall & product launch.',
     description:
-      'Deliverables: All benefits of VIP pass, Brand promotion, Premium startup stall (6x4), and Product launch opportunity.',
+      'Deliverables: All benefits of VIP pass, Brand promotion, Premium startup stall (4x4x7), and Product launch opportunity.',
     inclusions: [
-      'All benefits of VIP pass',
+      'All VIP pass benefits',
       'Brand promotion',
       'Premium networking',
       'Premium startup stall (4x4x7)',
