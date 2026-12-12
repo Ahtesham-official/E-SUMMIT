@@ -87,8 +87,8 @@ const Navbar = ({ animate, onRegisterClick }) => {
     <nav
       ref={navRef}
       className={`fixed left-0 right-0 z-50 mx-auto flex items-center justify-between transition-all duration-500 ease-in-out ${scrolled
-        ? 'top-3 w-[90%] max-w-6xl h-[8vh] min-h-[56px] rounded-full px-6 md:px-8 bg-white/75 backdrop-blur-2xl border border-white/80 shadow-2xl shadow-[#0E2044]/10'
-        : 'top-0 w-full h-[10vh] min-h-[64px] px-6 md:px-10 nav rounded-none'
+        ? 'top-23 w-[90%] max-w-6xl h-[8vh] min-h-[56px] rounded-full px-6 md:px-8 bg-white/75 backdrop-blur-2xl border border-white/80 shadow-2xl shadow-[#0E2044]/10'
+        : 'top-20 w-full h-[10vh] min-h-[64px] px-6 md:px-10 nav rounded-none'
         }`}
       style={{ opacity: 0 }}
     >

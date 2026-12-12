@@ -219,7 +219,7 @@ const Hero = ({ animate, onRegisterClick }) => {
       {/* ==================== DESKTOP VIEW (UNCHANGED) ==================== */}
       <section
         id="hero"
-        className="hidden md:flex relative w-full min-h-screen h-screen flex-col justify-center px-10 md:px-16 overflow-hidden pt-[10vh]"
+        className="hidden md:flex mt-20 relative w-full min-h-screen h-screen flex-col justify-center px-10 md:px-16 overflow-hidden pt-[10vh]"
       >
         <div className="absolute top-0 right-0 w-1/2 h-full flex justify-center items-center opacity-20 z-[-1] pointer-events-none">
           <h1 className="text-[35vw] font-bold text-transparent bg-clip-text bg-gradient-to-br from-[#E0B09D] to-[#E8E9F2]">
