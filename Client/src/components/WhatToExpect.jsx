@@ -26,7 +26,7 @@ const WhatToExpect = () => {
     {
       id: '01',
       title: 'OPEN STAGE PITCHING',
-      desc: 'Take the main stage to pitch your startup live before investors, founders, and industry leaders.',
+      desc: 'Pitch your startup idea live on the open stage, validate it with experts, and compete for funding, mentorship, and recognition.',
       date: '21ST & 22ND JAN 2027',
       icon: Trophy,
       categories: ['pitching'],
@@ -71,7 +71,7 @@ const WhatToExpect = () => {
     {
       id: '06',
       title: 'PANEL DISCUSSION',
-      desc: 'Industry experts discuss key trends, challenges and opportunities.',
+      desc: 'Industry experts discuss key trends, challenges, and opportunities.',
       date: '21ST & 22ND JAN 2027',
       icon: MessagesSquare,
       categories: ['speaker'],
@@ -98,7 +98,7 @@ const WhatToExpect = () => {
     {
       id: '09',
       title: 'STARTUP YOUTH CONCLAVE',
-      desc: "E-summit's flagship conclave for young dreamers, builders and changemakers.",
+      desc: "E-Summit's flagship conclave for young dreamers, builders, and changemakers.",
       date: '22ND JAN 2027',
       icon: Compass,
       categories: ['speaker'],
@@ -107,7 +107,7 @@ const WhatToExpect = () => {
     {
       id: '10',
       title: 'FOUNDERS MEET',
-      desc: 'Connect, interact and collaborate with successful founders and entrepreneurs.',
+      desc: 'Connect, interact, and collaborate with successful founders and entrepreneurs.',
       date: '21ST JAN 2027',
       icon: Handshake,
       categories: ['networking'],
@@ -125,7 +125,7 @@ const WhatToExpect = () => {
     {
       id: '12',
       title: 'THE BOARDROOM – STRATEGIC DEBATE COMPETITION',
-      desc: 'A high-stakes debate competition to test your leadership, strategy and problem-solving skills.',
+      desc: 'A high-stakes debate competition to test your leadership, strategy, and problem-solving skills.',
       date: '21ST & 22ND JAN 2027',
       icon: Scale,
       categories: ['competitions'],
@@ -134,7 +134,7 @@ const WhatToExpect = () => {
     {
       id: '13',
       title: 'NETWORKING SESSIONS',
-      desc: 'Build meaningful connections with peers, mentors, investors and industry professionals.',
+      desc: 'Build meaningful connections with peers, mentors, investors, and industry professionals.',
       date: '21ST & 22ND JAN 2027',
       icon: Network,
       categories: ['networking'],
@@ -143,7 +143,7 @@ const WhatToExpect = () => {
     {
       id: '14',
       title: 'VALEDICTORY',
-      desc: "A grand closing ceremony celebrating innovation, participation and the best contributions of E-Summit '27.",
+      desc: "A grand closing ceremony celebrating innovation, participation, and the best contributions of E-Summit '27.",
       date: '22ND JAN 2027',
       icon: Award,
       categories: ['networking'],
