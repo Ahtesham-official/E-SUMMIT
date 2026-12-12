@@ -85,7 +85,7 @@ const AppContent = () => {
         />
       )}
       <div className='flex-1'>
-        <div className="w-full  h-20 bg-[#121528] flex justify-center items-center fixed top-0 left-0 z-50 "> <img src="./public/TCET_BANNER.png" className='h-full w-[35%]' alt="" /></div>
+        <div className="w-full  h-20 bg-[#121528] flex justify-center items-center fixed top-0 left-0 z-50 "> <img src="/TCET_BANNER.png" className='h-full w-[35%]' alt="" /></div>
         <Suspense fallback={<div className="min-h-[60vh]" />}>
           <Routes>
             <Route path="/" element={<MainPage loading={loading} onRegisterClick={handleRegisterClick} />} />
