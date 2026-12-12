@@ -296,8 +296,8 @@ const TicketsPage = () => {
                   key={tab.id}
                   onClick={() => setSelectedCategory(tab.id)}
                   className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${selectedCategory === tab.id
-                      ? 'navyBg text-white shadow-md'
-                      : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'
+                    ? 'navyBg text-white shadow-md'
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-white/50'
                     }`}
                 >
                   {tab.label}
@@ -350,9 +350,8 @@ const TicketsPage = () => {
                   tabIndex={0}
                   role="button"
                   aria-label={`Select ${t.name}`}
-                  className={`group relative flex flex-col justify-between bg-[#FDFDFE] border rounded-3xl p-6 sm:p-7 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1.5 cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-[#C0202A] ${
-                    t.slug === 'brand-promotion-pass' ? 'lg:col-start-2' : ''
-                  } ${isTCETPass
+                  className={`group relative flex flex-col justify-between bg-[#FDFDFE] border rounded-3xl p-6 sm:p-7 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1.5 cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-[#C0202A] ${t.slug === 'brand-promotion-pass' ? 'lg:col-start-2' : ''
+                    } ${isTCETPass
                       ? 'border-emerald-300 ring-2 ring-emerald-500/20'
                       : t.tag?.includes('Popular')
                         ? 'border-red-300 ring-2 ring-red-500/20'
@@ -362,10 +361,10 @@ const TicketsPage = () => {
                   {/* Top Tag & Badge */}
                   <div className="flex items-center justify-between mb-4">
                     <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full border ${isTCETPass
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                        : t.tag?.includes('Popular')
-                          ? 'bg-red-50 text-red-700 border-red-200'
-                          : 'bg-gray-100 text-gray-700 border-gray-200'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : t.tag?.includes('Popular')
+                        ? 'bg-red-50 text-red-700 border-red-200'
+                        : 'bg-gray-100 text-gray-700 border-gray-200'
                       }`}>
                       {t.tag || 'Official Pass'}
                     </span>
@@ -396,7 +395,7 @@ const TicketsPage = () => {
                         {t.price === 0 ? 'Free' : `₹${t.price.toLocaleString('en-IN')}`}
                       </span>
                       {t.price > 0 && (
-                        <span className="text-[11px] text-gray-500 font-medium">/ attendee</span>
+                        <span className="text-[11px] text-gray-500 font-medium">{t.price === 8000 ? "/brand" : "/attendee"}  </span>
                       )}
                       {t.originalPrice && t.originalPrice > t.price && (
                         <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/90 px-1.5 py-0.5 rounded border border-emerald-300">
