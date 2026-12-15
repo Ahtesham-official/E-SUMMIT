@@ -20,6 +20,26 @@ const TeamPage = lazy(() => import('./components/TeamPage'))
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'))
 const TeamAdmin = lazy(() => import('./components/admin/TeamAdmin'))
 
+const INTRO_KEY = 'esummit27_intro_seen'
+
+const shouldPlayIntro = () => {
+  const p = window.location.pathname
+  if (p.startsWith('/team') || p.startsWith('/admin')) return false
+  try {
+    return sessionStorage.getItem(INTRO_KEY) !== '1'
+  } catch {
+    return true
+  }
+}
+
+const markIntroSeen = () => {
+  try {
+    sessionStorage.setItem(INTRO_KEY, '1')
+  } catch {
+    /* storage unavailable (private mode) - intro just replays next load */
+  }
+}
+
 const MainPage = ({ loading, onRegisterClick }) => (
   <main>
     <Hero animate={!loading} onRegisterClick={onRegisterClick} />
@@ -30,11 +50,8 @@ const MainPage = ({ loading, onRegisterClick }) => (
 )
 
 const AppContent = () => {
-  // Intro animation plays on the other pages only, not on /team or /admin
-  const [loading, setLoading] = useState(() => {
-    const p = window.location.pathname
-    return !(p.startsWith('/team') || p.startsWith('/admin'))
-  })
+  // Intro animation plays once per browser session, and never on /team or /admin
+  const [loading, setLoading] = useState(shouldPlayIntro)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -78,7 +95,7 @@ const AppContent = () => {
   return (
     <div className='relative w-full overflow-x-hidden scroll-smooth font-sans bg-[#E8DDDC] min-h-screen flex flex-col'>
       {!isAdminRoute && <BackgroundCircles />}
-      {!isAdminRoute && loading && <LoadingScreen onComplete={() => setLoading(false)} />}
+      {!isAdminRoute && loading && <LoadingScreen onComplete={() => { markIntroSeen(); setLoading(false) }} />}
       {!isAdminRoute && (
         <Navbar
           animate={!loading}
