@@ -102,6 +102,11 @@ const AppContent = () => {
         />
       )}
       <div className='flex-1'>
+        {!isAdminRoute && (
+          <div className="w-full mt-[max(10vh,64px)] h-12 sm:h-16 md:h-20 bg-[#121528] flex justify-center items-center relative z-30">
+            <img src="/TCET_BANNER_PC.png" className="h-full w-auto max-w-full object-contain px-2" alt="TCET Banner" />
+          </div>
+        )}
         <Suspense fallback={<div className="min-h-[60vh]" />}>
           <Routes>
             <Route path="/" element={<MainPage loading={loading} onRegisterClick={handleRegisterClick} />} />
