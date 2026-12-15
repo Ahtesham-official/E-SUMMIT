@@ -13,11 +13,32 @@ import BackgroundCircles from './components/BackgroundCircles'
 import { AuthProvider } from './context/AuthContext'
 
 const TicketsPage = lazy(() => import('./components/TicketsPage'))
+const EventsPage = lazy(() => import('./components/EventsPage'))
 const AllSpeakersPage = lazy(() => import('./components/AllSpeakersPage'))
 const MyTicketsPage = lazy(() => import('./components/MyTicketsPage'))
 const TeamPage = lazy(() => import('./components/TeamPage'))
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'))
 const TeamAdmin = lazy(() => import('./components/admin/TeamAdmin'))
+
+const INTRO_KEY = 'esummit27_intro_seen'
+
+const shouldPlayIntro = () => {
+  const p = window.location.pathname
+  if (p.startsWith('/team') || p.startsWith('/admin')) return false
+  try {
+    return sessionStorage.getItem(INTRO_KEY) !== '1'
+  } catch {
+    return true
+  }
+}
+
+const markIntroSeen = () => {
+  try {
+    sessionStorage.setItem(INTRO_KEY, '1')
+  } catch {
+    /* storage unavailable (private mode) - intro just replays next load */
+  }
+}
 
 const MainPage = ({ loading, onRegisterClick }) => (
   <main>
@@ -29,11 +50,8 @@ const MainPage = ({ loading, onRegisterClick }) => (
 )
 
 const AppContent = () => {
-  // Intro animation plays on the other pages only, not on /team or /admin
-  const [loading, setLoading] = useState(() => {
-    const p = window.location.pathname
-    return !(p.startsWith('/team') || p.startsWith('/admin'))
-  })
+  // Intro animation plays once per browser session, and never on /team or /admin
+  const [loading, setLoading] = useState(shouldPlayIntro)
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -66,7 +84,7 @@ const AppContent = () => {
   const isAdminRoute = location.pathname.startsWith('/admin')
 
   useEffect(() => {
-    const publicRoutes = ['/', '/tickets', '/speakers', '/team']
+    const publicRoutes = ['/', '/tickets', '/events', '/speakers', '/team']
     const canonicalLink = document.querySelector('link[rel="canonical"]')
     if (canonicalLink && publicRoutes.includes(location.pathname)) {
       const path = location.pathname === '/' ? '/' : location.pathname
@@ -77,7 +95,7 @@ const AppContent = () => {
   return (
     <div className='relative w-full overflow-x-hidden scroll-smooth font-sans bg-[#E8DDDC] min-h-screen flex flex-col'>
       {!isAdminRoute && <BackgroundCircles />}
-      {!isAdminRoute && loading && <LoadingScreen onComplete={() => setLoading(false)} />}
+      {!isAdminRoute && loading && <LoadingScreen onComplete={() => { markIntroSeen(); setLoading(false) }} />}
       {!isAdminRoute && (
         <Navbar
           animate={!loading}
@@ -85,11 +103,16 @@ const AppContent = () => {
         />
       )}
       <div className='flex-1'>
-        <div className="w-full  h-20 bg-[#121528] flex justify-center items-center fixed top-0 left-0 z-50 "> <img src="/TCET_BANNER.png" className='h-full w-[35%]' alt="" /></div>
+        {!isAdminRoute && (
+          <div className="w-full mt-[max(10vh,64px)] h-12 sm:h-16 md:h-20 bg-[#121528] flex justify-center items-center relative z-30">
+            <img src="/TCET_BANNER_PC.png" className="h-full w-auto max-w-full object-contain px-2" alt="TCET Banner" />
+          </div>
+        )}
         <Suspense fallback={<div className="min-h-[60vh]" />}>
           <Routes>
             <Route path="/" element={<MainPage loading={loading} onRegisterClick={handleRegisterClick} />} />
             <Route path="/tickets" element={<TicketsPage />} />
+            <Route path="/events" element={<EventsPage />} />
             <Route path="/speakers" element={<AllSpeakersPage />} />
             <Route path="/my-tickets" element={<MyTicketsPage />} />
             <Route path="/team" element={<TeamPage />} />
