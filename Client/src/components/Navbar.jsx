@@ -71,13 +71,12 @@ const Navbar = ({ animate, onRegisterClick }) => {
   }
 
   const links = [
-    { label: 'Home', href: '/' },
+    { label: 'Home', href: '/#hero' },
     { label: 'Passes', href: '/tickets' },
     { label: 'About', href: '/#about' },
     { label: 'Events', href: '/#what-to-expect' },
     { label: 'Speakers', href: '/speakers' },
     { label: 'Team', href: '/team' },
-    { label: 'Schedule', href: '/#schedule' },
     { label: 'Partners', href: '/#partners' },
   ]
 
