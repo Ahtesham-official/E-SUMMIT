@@ -290,7 +290,7 @@ const tickets = [
   {
     slug: "brand-promotion-pass",
     name: "Brand Promotion Pass",
-    price: 19999,
+    price: 18000,
     currency: "INR",
     konfhubTicketId: process.env.KONFHUB_BRAND_PROMOTION_TICKET_ID || "128727|1;",
     konfhubWidgetUrl: resolveWidgetUrl(
@@ -305,7 +305,7 @@ const tickets = [
     inclusions: [
       "All benefits of VIP pass",
       "Brand promotion",
-      "Premium startup stall (6x4)",
+      'Premium startup stall (4x4x7)',
       "Product launch opportunity",
     ],
     eligibility: {
