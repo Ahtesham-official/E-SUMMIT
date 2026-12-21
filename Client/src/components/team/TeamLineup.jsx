@@ -65,7 +65,7 @@ const getMemberImageClass = (name = '') => {
   const n = name.toLowerCase()
   if (n.includes('ayush pardeshi')) return 'scale-[1.12] origin-bottom'
   if (n.includes('om paranjape')) return 'scale-[1.12] origin-bottom'
-  if (n.includes('aryan singh')) return 'scale-[1.04] translate-y-[8%] -translate-x-[6%] origin-bottom'
+  if (n.includes('aryan singh')) return 'scale-[1.12]  -translate-x-[10%] origin-bottom'
   return ''
 }
 
@@ -244,8 +244,8 @@ const MobileStage = ({ stageId, title, ghost, members }) => (
                   decoding="async"
                   fetchPriority={stageId === 'c' && idx < 4 ? 'high' : 'auto'}
                   className={`relative z-10 select-none ${m.body
-                      ? `h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_6px_12px_rgba(14,32,68,0.22)] ${getMemberImageClass(m.name)}`
-                      : 'w-24 h-24 mb-5 rounded-full object-cover ring-4 ring-white shadow-md'
+                    ? `h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_6px_12px_rgba(14,32,68,0.22)] ${getMemberImageClass(m.name)}`
+                    : 'w-24 h-24 mb-5 rounded-full object-cover ring-4 ring-white shadow-md'
                     }`}
                 />
               ) : (
@@ -458,8 +458,8 @@ const TeamLineup = ({ members }) => {
       )}
       {d.length > 0 && (
         isDesktop
-            ? <Stage stageId="d" title="D-Suite" ghost="D-SUITE" members={d} focus={focus} setFocus={setFocus} enableAlphaMap={isFinePointer} />
-            : <MobileStage stageId="d" title="D-Suite" ghost="D-SUITE" members={d} />
+          ? <Stage stageId="d" title="D-Suite" ghost="D-SUITE" members={d} focus={focus} setFocus={setFocus} enableAlphaMap={isFinePointer} />
+          : <MobileStage stageId="d" title="D-Suite" ghost="D-SUITE" members={d} />
       )}
 
       {core.length > 0 && (
