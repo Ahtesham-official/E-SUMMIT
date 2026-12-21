@@ -117,7 +117,6 @@ const AppContent = () => {
             <Route path="/my-tickets" element={<MyTicketsPage />} />
             <Route path="/team" element={<TeamPage />} />
             <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/admin/team" element={<TeamAdmin />} />
           </Routes>
         </Suspense>
       </div>

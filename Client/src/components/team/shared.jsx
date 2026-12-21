@@ -49,7 +49,7 @@ export const CardGrid = ({ children }) => (
 // ── Card (cards layout + core members in both layouts) ──────────────────────
 const SIZES = {
   lg: 'w-20 h-20 sm:w-28 sm:h-28 md:w-32 md:h-32 text-2xl sm:text-3xl md:text-4xl',
-  md: 'w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 text-xl sm:text-2xl md:text-3xl',
+  md: 'w-24 h-24 sm:w-32 sm:h-32 md:w-36 md:h-36 text-2xl sm:text-3xl md:text-4xl',
   sm: 'w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 text-lg sm:text-xl md:text-2xl',
 }
 
@@ -62,7 +62,7 @@ const Avatar = ({ member, size, eager = false }) =>
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       fetchPriority={eager ? 'high' : 'auto'}
-      className={`${SIZES[size]} mx-auto rounded-full ring-3 sm:ring-4 ring-white shadow-md object-cover bg-white/60`}
+      className={`${SIZES[size]} mx-auto rounded-full ring-3 sm:ring-4 ring-white shadow-md object-cover object-top bg-white/60`}
     />
   ) : (
     <div className={`${SIZES[size]} mx-auto rounded-full ring-3 sm:ring-4 ring-white shadow-md bg-[#0E2044] text-white flex items-center justify-center font-black`}>

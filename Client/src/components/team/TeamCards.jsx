@@ -5,7 +5,7 @@ const TeamCards = ({ members }) => {
   const by = (t) => members.filter((m) => m.tier === t)
   const groups = [
     { id: 'c', title: 'C-Suite', size: 'lg', eager: true },
-    { id: 'd', title: 'D-Suite & Deputies', size: 'md', eager: false },
+    { id: 'd', title: 'D-Suite', size: 'md', eager: false },
     { id: 'core', title: 'Core Members', size: 'md', eager: false },
   ]
   return (

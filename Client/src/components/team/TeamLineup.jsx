@@ -26,7 +26,7 @@ const CSS = `
 function useMediaQuery(query) {
   return useSyncExternalStore(
     (onStoreChange) => {
-      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {}
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => { }
       const mq = window.matchMedia(query)
       mq.addEventListener('change', onStoreChange)
       return () => mq.removeEventListener('change', onStoreChange)
@@ -61,8 +61,17 @@ const solidAt = (map, u, v) => {
 
 const isRemoteHttp = (src) => typeof src === 'string' && /^https?:\/\//.test(src)
 
+const getMemberImageClass = (name = '') => {
+  const n = name.toLowerCase()
+  if (n.includes('ayush pardeshi')) return 'scale-[1.12] origin-bottom'
+  if (n.includes('om paranjape')) return 'scale-[1.12] origin-bottom'
+  if (n.includes('aryan singh')) return 'scale-[1.04] translate-y-[8%] -translate-x-[6%] origin-bottom'
+  return ''
+}
+
 const Figure = ({ m, index, total, state, slotRef, onMap, onFocus, onBlur, enableAlphaMap }) => {
   const focused = state === 'focus'
+  const memberImgClass = getMemberImageClass(m.name)
   const fxStyle = {
     filter: FILTERS[state],
     transition: 'filter 500ms ease',
@@ -81,7 +90,7 @@ const Figure = ({ m, index, total, state, slotRef, onMap, onFocus, onBlur, enabl
       className="relative h-full shrink-0 outline-none"
       style={{
         zIndex: focused ? 60 : total - index, // each figure sits one layer below the previous
-        marginLeft: index ? 'calc(var(--h) * -0.12)' : 0,
+        marginLeft: index ? 'calc(var(--h) * -0.24)' : 0,
         perspective: '850px',
         animation: `lineupRise 0.9s cubic-bezier(.2,.8,.2,1) ${index * 130}ms backwards`,
       }}
@@ -97,85 +106,85 @@ const Figure = ({ m, index, total, state, slotRef, onMap, onFocus, onBlur, enabl
       />
 
       <div className="relative h-full">
-       {/* follows the cursor: --px / --py (-1..1) are set on the slot while hovered */}
-       <div
-         className="relative h-full"
-         style={{
-           transformOrigin: '50% 50%',
-           transform: 'perspective(700px) rotateY(calc(var(--px, 0) * 24deg)) rotateX(calc(var(--py, 0) * -12deg))',
-           willChange: 'transform',
-         }}
-       >
-        {m.body ? (
-          <div className="h-full" style={fxStyle}>
-            <img
-              src={m.body}
-              alt=""
-              draggable={false}
-              decoding="async"
-              fetchPriority={index < 4 ? 'high' : 'auto'}
-              crossOrigin={enableAlphaMap && isRemoteHttp(m.body) ? 'anonymous' : undefined}
-              onLoad={(e) => { if (enableAlphaMap) onMap(buildMap(e.currentTarget)) }}
-              className="h-full w-auto max-w-none block select-none"
-              style={fade}
-            />
-          </div>
-        ) : (
-          <div className="h-full" style={{ width: 'calc(var(--h) * 0.5)', ...fxStyle }}>
-            <div className="h-full flex items-end" style={fade}>
-              <div
-                className="w-full h-[88%] rounded-t-full bg-gradient-to-b from-[#0E2044] to-[#0E2044]/10 flex justify-center pt-[26%] text-white/80"
-                style={{ fontFamily: DISPLAY, fontWeight: 900, fontSize: 'calc(var(--h) * 0.14)' }}
-              >
-                {initials(m.name)}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* dark gradient over the lower body, clipped to the body's own silhouette */}
-        <div aria-hidden className="absolute inset-0 pointer-events-none transition-opacity duration-500" style={{ opacity: focused ? 1 : 0, ...fade }}>
-          <div
-            className="w-full h-full"
-            style={{
-              background: 'linear-gradient(to top, rgba(5,8,20,.94) 0%, rgba(5,8,20,.78) 30%, rgba(5,8,20,.35) 48%, rgba(5,8,20,0) 62%)',
-              ...(m.body ? {
-                WebkitMaskImage: `url("${m.body}")`, maskImage: `url("${m.body}")`,
-                WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
-                WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
-              } : {}),
-            }}
-          />
-        </div>
-
-        {/* details over the lower half of the body */}
+        {/* follows the cursor: --px / --py (-1..1) are set on the slot while hovered */}
         <div
-          data-details
-          className="absolute inset-x-0 bottom-0 h-[50%] flex flex-col justify-end items-center text-center px-3 pb-[9%] transition-all duration-500"
+          className="relative h-full"
           style={{
-            opacity: focused ? 1 : 0,
-            transform: focused ? 'translateY(0)' : 'translateY(18px)',
-            pointerEvents: focused ? 'auto' : 'none',
+            transformOrigin: '50% 50%',
+            transform: 'perspective(700px) rotateY(calc(var(--px, 0) * 24deg)) rotateX(calc(var(--py, 0) * -12deg))',
+            willChange: 'transform',
           }}
         >
-          {m.role && <p className="text-[11px] font-bold tracking-[0.3em] uppercase text-[#ff6670]">{m.role}</p>}
-          <h3 className="text-white uppercase leading-none mt-1" style={{ fontFamily: DISPLAY, fontWeight: 900, fontSize: 'clamp(1.15rem, calc(var(--h) * 0.05), 2rem)', letterSpacing: '0.02em' }}>
-            {m.name}
-          </h3>
-          <div className="mt-2.5 flex flex-col gap-1 text-[12px] text-white/85">
-            {m.email && (
-              <a href={`mailto:${m.email}`} className="inline-flex items-center justify-center gap-1.5 hover:text-[#ff6670] transition-colors break-all">
-                <Mail className="w-3.5 h-3.5 shrink-0" /> {m.email}
-              </a>
-            )}
-            {m.phone && (
-              <a href={`tel:${m.phone.replace(/\s/g, '')}`} className="inline-flex items-center justify-center gap-1.5 hover:text-[#ff6670] transition-colors">
-                <Phone className="w-3.5 h-3.5 shrink-0" /> {m.phone}
-              </a>
-            )}
+          {m.body ? (
+            <div className="h-full" style={fxStyle}>
+              <img
+                src={m.body}
+                alt=""
+                draggable={false}
+                decoding="async"
+                fetchPriority={index < 4 ? 'high' : 'auto'}
+                crossOrigin={enableAlphaMap && isRemoteHttp(m.body) ? 'anonymous' : undefined}
+                onLoad={(e) => { if (enableAlphaMap) onMap(buildMap(e.currentTarget)) }}
+                className={`h-full w-auto max-w-none block select-none ${memberImgClass}`}
+                style={fade}
+              />
+            </div>
+          ) : (
+            <div className="h-full" style={{ width: 'calc(var(--h) * 0.5)', ...fxStyle }}>
+              <div className="h-full flex items-end" style={fade}>
+                <div
+                  className="w-full h-[88%] rounded-t-full bg-gradient-to-b from-[#0E2044] to-[#0E2044]/10 flex justify-center pt-[26%] text-white/80"
+                  style={{ fontFamily: DISPLAY, fontWeight: 900, fontSize: 'calc(var(--h) * 0.14)' }}
+                >
+                  {initials(m.name)}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* dark gradient over the lower body, clipped to the body's own silhouette */}
+          <div aria-hidden className="absolute inset-0 pointer-events-none transition-opacity duration-500" style={{ opacity: focused ? 1 : 0, ...fade }}>
+            <div
+              className="w-full h-full"
+              style={{
+                background: 'linear-gradient(to top, rgba(5,8,20,.94) 0%, rgba(5,8,20,.78) 30%, rgba(5,8,20,.35) 48%, rgba(5,8,20,0) 62%)',
+                ...(m.body ? {
+                  WebkitMaskImage: `url("${m.body}")`, maskImage: `url("${m.body}")`,
+                  WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
+                  WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
+                } : {}),
+              }}
+            />
+          </div>
+
+          {/* details over the lower half of the body */}
+          <div
+            data-details
+            className="absolute inset-x-0 bottom-0 h-[50%] flex flex-col justify-end items-center text-center px-3 pb-[9%] transition-all duration-500"
+            style={{
+              opacity: focused ? 1 : 0,
+              transform: focused ? 'translateY(0)' : 'translateY(18px)',
+              pointerEvents: focused ? 'auto' : 'none',
+            }}
+          >
+            {m.role && <p className="text-[11px] font-bold tracking-[0.3em] uppercase text-[#ff6670]">{m.role}</p>}
+            <h3 className="text-white uppercase leading-none mt-1" style={{ fontFamily: DISPLAY, fontWeight: 900, fontSize: 'clamp(1.15rem, calc(var(--h) * 0.05), 2rem)', letterSpacing: '0.02em' }}>
+              {m.name}
+            </h3>
+            <div className="mt-2.5 flex flex-col gap-1 text-[12px] text-white/85">
+              {m.email && (
+                <a href={`mailto:${m.email}`} className="inline-flex items-center justify-center gap-1.5 hover:text-[#ff6670] transition-colors break-all">
+                  <Mail className="w-3.5 h-3.5 shrink-0" /> {m.email}
+                </a>
+              )}
+              {m.phone && (
+                <a href={`tel:${m.phone.replace(/\s/g, '')}`} className="inline-flex items-center justify-center gap-1.5 hover:text-[#ff6670] transition-colors">
+                  <Phone className="w-3.5 h-3.5 shrink-0" /> {m.phone}
+                </a>
+              )}
+            </div>
           </div>
         </div>
-       </div>
       </div>
 
       {/* resting nameplate */}
@@ -234,11 +243,10 @@ const MobileStage = ({ stageId, title, ghost, members }) => (
                   loading={stageId === 'c' && idx < 4 ? 'eager' : 'lazy'}
                   decoding="async"
                   fetchPriority={stageId === 'c' && idx < 4 ? 'high' : 'auto'}
-                  className={`relative z-10 select-none ${
-                    m.body
-                      ? 'h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_6px_12px_rgba(14,32,68,0.22)]'
+                  className={`relative z-10 select-none ${m.body
+                      ? `h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_6px_12px_rgba(14,32,68,0.22)] ${getMemberImageClass(m.name)}`
                       : 'w-24 h-24 mb-5 rounded-full object-cover ring-4 ring-white shadow-md'
-                  }`}
+                    }`}
                 />
               ) : (
                 <div
@@ -450,8 +458,8 @@ const TeamLineup = ({ members }) => {
       )}
       {d.length > 0 && (
         isDesktop
-          ? <Stage stageId="d" title="D-Suite & Deputies" ghost="D-SUITE" members={d} focus={focus} setFocus={setFocus} enableAlphaMap={isFinePointer} />
-          : <MobileStage stageId="d" title="D-Suite & Deputies" ghost="D-SUITE" members={d} />
+            ? <Stage stageId="d" title="D-Suite" ghost="D-SUITE" members={d} focus={focus} setFocus={setFocus} enableAlphaMap={isFinePointer} />
+            : <MobileStage stageId="d" title="D-Suite" ghost="D-SUITE" members={d} />
       )}
 
       {core.length > 0 && (

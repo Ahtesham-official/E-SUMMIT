@@ -180,13 +180,6 @@ const Navbar = ({ animate, onRegisterClick }) => {
                 >
                   <ShieldCheck className="w-4 h-4 text-[#C0202A]" /> Admin Panel
                 </Link>
-                <Link
-                  to="/admin/team"
-                  onClick={() => setUserDropOpen(false)}
-                  className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-[#0E2044] hover:bg-gray-50 transition-colors"
-                >
-                  <User className="w-4 h-4 text-[#C0202A]" /> Manage Team
-                </Link>
                 <button
                   id="navbar-signout-btn"
                   onClick={() => { logout(); setUserDropOpen(false) }}
