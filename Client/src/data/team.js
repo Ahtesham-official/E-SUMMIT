@@ -14,8 +14,8 @@ export const TEAM_MEMBERS = [
     role: 'CEO',
     email: '',
     phone: '+91 87665 36270',
-    photo: '/Core members/Ayush.png',
-    body: '/Core members/Ayush.png',
+    photo: '/Core members/Ayush.webp',
+    body: '/Core members/Ayush.webp',
   },
   {
     id: 'c7f08fcc-6109-4ea7-9137-56a36f0be683',
@@ -24,8 +24,8 @@ export const TEAM_MEMBERS = [
     role: 'CTO',
     email: '',
     phone: '+91 89283 52406',
-    photo: '/Core members/Ahana.png',
-    body: '/Core members/Ahana.png',
+    photo: '/Core members/Ahana.webp',
+    body: '/Core members/Ahana.webp',
   },
   {
     id: '50cfec9f-e8bc-4ea3-9b14-4e655e090cfa',
@@ -34,8 +34,8 @@ export const TEAM_MEMBERS = [
     role: 'COO',
     email: '',
     phone: '+91 816 923 1870',
-    photo: '/Core members/Nidhi.png',
-    body: '/Core members/Nidhi.png',
+    photo: '/Core members/Nidhi.webp',
+    body: '/Core members/Nidhi.webp',
   },
   {
     id: 'f7842e85-05b6-4627-8d94-7a25bf27e198',
@@ -44,8 +44,8 @@ export const TEAM_MEMBERS = [
     role: 'CMO',
     email: '',
     phone: '+91 86985 55596',
-    photo: '/Core members/Rudransh.png',
-    body: '/Core members/Rudransh.png',
+    photo: '/Core members/Rudransh.webp',
+    body: '/Core members/Rudransh.webp',
   },
   {
     id: '3db3cf94-9858-47d1-8021-a9ac8e20b5f9',
@@ -54,8 +54,8 @@ export const TEAM_MEMBERS = [
     role: 'DEO',
     email: '',
     phone: '+91 98214 62654',
-    photo: '/Core members/Om.png',
-    body: '/Core members/Om.png',
+    photo: '/Core members/Om.webp',
+    body: '/Core members/Om.webp',
   },
   {
     id: '876fe0d6-49f5-441f-a0f8-c836d562899e',
@@ -64,8 +64,8 @@ export const TEAM_MEMBERS = [
     role: 'DTO',
     email: '',
     phone: '+91 755 846 6446',
-    photo: '/Core members/Anugrah.png',
-    body: '/Core members/Anugrah.png',
+    photo: '/Core members/Anugrah.webp',
+    body: '/Core members/Anugrah.webp',
   },
   {
     id: '89dca994-fbaf-4068-8134-a1e2f2a9d487',
@@ -74,8 +74,8 @@ export const TEAM_MEMBERS = [
     role: 'DOO',
     email: '',
     phone: '+91 98073 10372',
-    photo: '/Core members/aditi.png',
-    body: '/Core members/aditi.png',
+    photo: '/Core members/aditi.webp',
+    body: '/Core members/aditi.webp',
   },
   {
     id: '7a48bcdd-c933-4e81-bd63-7f704e1f7cdf',
@@ -84,8 +84,8 @@ export const TEAM_MEMBERS = [
     role: 'DMO',
     email: '',
     phone: '+91 79 7791 5755',
-    photo: '/Core members/Aryan.png',
-    body: '/Core members/Aryan.png',
+    photo: '/Core members/Aryan.webp',
+    body: '/Core members/Aryan.webp',
   },
   {
     id: 'b92333b6-ea0f-4542-92dc-a36baefa77a8',
@@ -94,7 +94,7 @@ export const TEAM_MEMBERS = [
     role: 'OUTREACH HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Shreya.png',
+    photo: '/Core members/Shreya.webp',
   },
   {
     id: 'a7bdb9d5-0188-412c-87c3-038018637610',
@@ -103,7 +103,7 @@ export const TEAM_MEMBERS = [
     role: 'DEPUTY OUTREACH HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Sachin.png',
+    photo: '/Core members/Sachin.webp',
   },
   {
     id: '2f709ffd-1cfd-431e-9fda-a731cbcb1642',
@@ -112,7 +112,7 @@ export const TEAM_MEMBERS = [
     role: 'FINANCE HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Vraj.png',
+    photo: '/Core members/Vraj.webp',
   },
   {
     id: '20129e33-b8af-4e1e-9155-0b1ea04f2889',
@@ -121,7 +121,7 @@ export const TEAM_MEMBERS = [
     role: 'DEPUTY FINANCE HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Pratik.png',
+    photo: '/Core members/Pratik.webp',
   },
   {
     id: 'ca03d84f-9727-47a1-9447-3c21e96746af',
@@ -130,7 +130,7 @@ export const TEAM_MEMBERS = [
     role: 'CREATIVE HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Saloni.png',
+    photo: '/Core members/Saloni.webp',
   },
   {
     id: '6520a8e3-32e3-4c43-b26b-9fbf0b849b30',
@@ -139,7 +139,7 @@ export const TEAM_MEMBERS = [
     role: 'DEPUTY CREATIVE HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Tanya.png',
+    photo: '/Core members/Tanya.webp',
   },
   {
     id: '3d56ce86-3497-4555-b897-a8741cb177fd',
@@ -148,7 +148,7 @@ export const TEAM_MEMBERS = [
     role: 'SMM HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Ujjwal.png',
+    photo: '/Core members/Ujjwal.webp',
   },
   {
     id: 'b03d88f9-87af-47f7-9859-2d1a747be20f',
@@ -157,7 +157,7 @@ export const TEAM_MEMBERS = [
     role: 'DEPUTY SMM HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Angel.png',
+    photo: '/Core members/Angel.webp',
   },
   {
     id: 'f71bb203-5037-4407-ac69-b90d4bd8271f',
@@ -166,7 +166,7 @@ export const TEAM_MEMBERS = [
     role: 'DEPUTY SMM HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Shraddha.png',
+    photo: '/Core members/Shraddha.webp',
   },
   {
     id: '08f59940-b887-421f-a82f-560d2f2bd682',
@@ -175,7 +175,7 @@ export const TEAM_MEMBERS = [
     role: 'DEPUTY WEB DEVELOPER',
     email: '',
     phone: '',
-    photo: '/Core members/Shirin.png',
+    photo: '/Core members/Shirin.webp',
   },
   {
     id: '28b8bf4a-5ec4-45c7-bc3b-0e302ee2b750',
@@ -184,7 +184,7 @@ export const TEAM_MEMBERS = [
     role: 'WEB DEVELOPER',
     email: '',
     phone: '',
-    photo: '/Core members/Ahtesham.png',
+    photo: '/Core members/Ahtesham.webp',
   },
   {
     id: '24510b1d-c7df-4b19-adea-615c1af3314a',
@@ -193,7 +193,7 @@ export const TEAM_MEMBERS = [
     role: 'SECRETARY',
     email: '',
     phone: '',
-    photo: '/Core members/Diya.png',
+    photo: '/Core members/Diya.webp',
   },
   {
     id: '9bb8b022-8f5b-4422-9b87-3647b7e68e47',
@@ -202,7 +202,7 @@ export const TEAM_MEMBERS = [
     role: 'DEPUTY SECRETARY',
     email: '',
     phone: '',
-    photo: '/Core members/Shriya.png',
+    photo: '/Core members/Shriya.webp',
   },
   {
     id: '24172e45-371f-497a-8e5d-abd1062e542b',
@@ -211,7 +211,7 @@ export const TEAM_MEMBERS = [
     role: 'PUBLICATION HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Namasvi.png',
+    photo: '/Core members/Namasvi.webp',
   },
   {
     id: 'c9666acb-d908-4ad0-9ef2-d2059c7a8af2',
@@ -220,7 +220,7 @@ export const TEAM_MEMBERS = [
     role: 'DEPUTY PUBLICATION HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Samarth.png',
+    photo: '/Core members/Samarth.webp',
   },
   {
     id: 'be8ab176-cc3a-4ed2-baae-40d6c013a3c0',
@@ -229,7 +229,7 @@ export const TEAM_MEMBERS = [
     role: 'EVENT MANAGER',
     email: '',
     phone: '',
-    photo: '/Core members/Nishil.png',
+    photo: '/Core members/Nishil.webp',
   },
   {
     id: 'e6331f3c-b59b-4885-8866-c0d383e75f0b',
@@ -238,7 +238,7 @@ export const TEAM_MEMBERS = [
     role: 'DEPUTY EVENT MANAGER',
     email: '',
     phone: '',
-    photo: '/Core members/Veer.png',
+    photo: '/Core members/Veer.webp',
   },
   {
     id: '757d38c5-17f7-4dbc-9a9c-b79c7b321a7c',
@@ -247,7 +247,7 @@ export const TEAM_MEMBERS = [
     role: 'OPERATIONS COORDINATOR',
     email: '',
     phone: '',
-    photo: '/Core members/Dhanush.png',
+    photo: '/Core members/Dhanush.webp',
   },
   {
     id: 'a40ebac8-bed9-4090-9b74-4eb1a560b6ef',
@@ -256,7 +256,7 @@ export const TEAM_MEMBERS = [
     role: 'PR HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Shivanshi.png',
+    photo: '/Core members/Shivanshi.webp',
   },
   {
     id: 'f1194165-e6f3-42bc-a898-d06f8cf58499',
@@ -265,7 +265,7 @@ export const TEAM_MEMBERS = [
     role: 'DEPUTY PR HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Chaitanya.png',
+    photo: '/Core members/Chaitanya.webp',
   },
   {
     id: '3ca42e21-9a05-4e0c-9dad-4bc78bc5a49e',
@@ -274,7 +274,7 @@ export const TEAM_MEMBERS = [
     role: 'SPONSORSHIP HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Sneha.png',
+    photo: '/Core members/Sneha.webp',
   },
   {
     id: '1b1a50bd-4ecc-4099-8181-dd46b6ce3ddc',
@@ -283,7 +283,7 @@ export const TEAM_MEMBERS = [
     role: 'DEPUTY SPONSORSHIP HEAD',
     email: '',
     phone: '',
-    photo: '/Core members/Pranav.png',
+    photo: '/Core members/Pranav.webp',
   },
 ]
 
