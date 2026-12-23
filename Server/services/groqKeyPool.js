@@ -24,7 +24,7 @@ export function parseGroqApiKeys(env = process.env) {
 
   const addKey = (raw) => {
     if (typeof raw !== 'string') return;
-    const trimmed = raw.trim();
+    const trimmed = raw.trim().replace(/^['"]|['"]$/g, '').trim();
     if (trimmed && !seen.has(trimmed)) {
       seen.add(trimmed);
       keys.push(trimmed);
@@ -32,9 +32,12 @@ export function parseGroqApiKeys(env = process.env) {
   };
 
   if (typeof env?.GROQ_API_KEYS === 'string' && env.GROQ_API_KEYS.trim().length > 0) {
-    for (const part of env.GROQ_API_KEYS.split(',')) {
+    const rawList = env.GROQ_API_KEYS.trim().replace(/^['"]|['"]$/g, '');
+    const before = keys.length;
+    for (const part of rawList.split(/[,\r\n;]+/)) {
       addKey(part);
     }
+    console.log(`[Groq KeyPool] Loaded ${keys.length - before} key(s) from GROQ_API_KEYS`);
   }
 
   if (env && typeof env === 'object') {
