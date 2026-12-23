@@ -1728,13 +1728,13 @@ app.post('/api/webhooks/konfhub', async (req, res) => {
     if (!valid) {
       return res.status(401).json({ success: false, message: "invalid webhook secret" });
     }
+    const payload = req.body || {};
     const paymentStatus = String(payload.paymentStatus || payload.data?.payment_status || '').toLowerCase()
     const SUCCESS = ['success', 'successful', 'paid', 'completed', 'captured']
     if (!SUCCESS.includes(paymentStatus)) {
       console.warn("[Webhook] Ignoring non success event :", paymentStatus || '(none)')
       return res.json({ success: true, ignored: true })
     }
-    const payload = req.body || {};
     const email = (
       payload.email ||
       payload.email_id ||
