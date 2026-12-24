@@ -1722,18 +1722,43 @@ app.post('/api/webhooks/konfhub', async (req, res) => {
       console.error('[webhook] KONFHUB_WEBHOOK_SECRET is not set — rejecting');
       return res.status(503).json({ success: false, message: 'Webhook not configured.' });
     }
-    const provided = Buffer.from(req.query.secret || req.headers['x-konfhub-secret']);
+    const provided = Buffer.from(String(req.query.secret || req.headers['x-konfhub-secret'] || ''));
     const expected = Buffer.from(webhookSecret);
     const valid = provided.length === expected.length && crypto.timingSafeEqual(provided, expected);
     if (!valid) {
       return res.status(401).json({ success: false, message: "invalid webhook secret" });
     }
     const payload = req.body || {};
-    const paymentStatus = String(payload.paymentStatus || payload.data?.payment_status || '').toLowerCase()
-    const SUCCESS = ['success', 'successful', 'paid', 'completed', 'captured']
-    if (!SUCCESS.includes(paymentStatus)) {
-      console.warn("[Webhook] Ignoring non success event :", paymentStatus || '(none)')
-      return res.json({ success: true, ignored: true })
+    const paymentStatus = String(
+      payload.paymentStatus ||
+      payload.payment_status ||
+      payload.status ||
+      payload.event ||
+      payload.event_type ||
+      payload.data?.payment_status ||
+      payload.data?.paymentStatus ||
+      payload.data?.status ||
+      payload.data?.event ||
+      ''
+    ).toLowerCase().trim();
+    const SUCCESS = [
+      'success',
+      'successful',
+      'paid',
+      'completed',
+      'captured',
+      'confirmed',
+      'registration_success',
+      'registration.success',
+      'ticket.registered',
+      'free',
+    ];
+    if (paymentStatus && !SUCCESS.some((s) => paymentStatus.includes(s))) {
+      console.warn('[Webhook] Ignoring non success event:', paymentStatus, 'keys:', Object.keys(payload));
+      return res.json({ success: true, ignored: true });
+    }
+    if (!paymentStatus) {
+      console.log('[Webhook] No paymentStatus field; checking registration keys:', Object.keys(payload));
     }
     const email = (
       payload.email ||
