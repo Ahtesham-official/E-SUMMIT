@@ -1729,12 +1729,15 @@ app.post('/api/webhooks/konfhub', async (req, res) => {
       return res.status(401).json({ success: false, message: "invalid webhook secret" });
     }
     const payload = req.body || {};
+    const attendee = payload.Data?.['Attendee Details'] || payload.data?.attendee_details || {};
+    const eventType = String(payload['Event Type'] || '').toLowerCase().trim();
     const paymentStatus = String(
       payload.paymentStatus ||
       payload.payment_status ||
       payload.status ||
       payload.event ||
       payload.event_type ||
+      eventType ||
       payload.data?.payment_status ||
       payload.data?.paymentStatus ||
       payload.data?.status ||
@@ -1748,6 +1751,7 @@ app.post('/api/webhooks/konfhub', async (req, res) => {
       'completed',
       'captured',
       'confirmed',
+      'registration',
       'registration_success',
       'registration.success',
       'ticket.registered',
@@ -1757,10 +1761,9 @@ app.post('/api/webhooks/konfhub', async (req, res) => {
       console.warn('[Webhook] Ignoring non success event:', paymentStatus, 'keys:', Object.keys(payload));
       return res.json({ success: true, ignored: true });
     }
-    if (!paymentStatus) {
-      console.log('[Webhook] No paymentStatus field; checking registration keys:', Object.keys(payload));
-    }
     const email = (
+      attendee['Email Address'] ||
+      attendee['Buyer Email'] ||
       payload.email ||
       payload.email_id ||
       payload.attendee_email ||
@@ -1770,6 +1773,8 @@ app.post('/api/webhooks/konfhub', async (req, res) => {
     ).toString().trim().toLowerCase();
 
     const rawTicketId =
+      attendee.ticket_id ||
+      attendee['Ticket Details']?.['Ticket Id'] ||
       payload.ticket_id ||
       payload.ticketId ||
       payload.data?.ticket_id ||
@@ -1777,23 +1782,43 @@ app.post('/api/webhooks/konfhub', async (req, res) => {
       '';
     const numericId = extractNumericTicketId(String(rawTicketId));
 
-    const matchedTicket = tickets.find(
-      (t) => extractNumericTicketId(t.konfhubTicketId) === numericId
-    );
+    const ticketNameFromPayload = String(
+      attendee['Ticket Details']?.['Ticket Name'] ||
+      payload.ticket_name ||
+      payload.ticketName ||
+      payload.data?.ticket_name ||
+      ''
+    ).trim();
+
+    const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const payloadNameNorm = norm(ticketNameFromPayload);
+
+    const matchedTicket =
+      (numericId && tickets.find((t) => extractNumericTicketId(t.konfhubTicketId) === numericId)) ||
+      (payloadNameNorm && tickets.find((t) => norm(t.name) === payloadNameNorm)) ||
+      (payloadNameNorm && tickets.find((t) => payloadNameNorm.includes(norm(t.name)) || norm(t.name).includes(payloadNameNorm))) ||
+      null;
+
+    if (!email || !matchedTicket) {
+      console.warn('[Webhook] Could not match email or ticket:', { email: Boolean(email), ticketNameFromPayload, numericId });
+    }
 
     if (email && matchedTicket) {
+      const resolvedTicketId = numericId || extractNumericTicketId(matchedTicket.konfhubTicketId);
       await upsertPassRegistration({
         userEmail: email,
-        userName: payload.name || payload.attendee_name || payload.data?.name || '',
+        userName: attendee.Name || attendee['Buyer Name'] || payload.name || payload.attendee_name || payload.data?.name || '',
         ticketSlug: matchedTicket.slug,
         ticketName: matchedTicket.name,
-        konfhubTicketId: numericId,
-        price: matchedTicket.price,
-        currency: matchedTicket.currency,
+        konfhubTicketId: resolvedTicketId,
+        orderId: attendee['Booking Id'] || undefined,
+        price: attendee['Ticket Details']?.['Ticket Price'] ?? matchedTicket.price,
+        currency: attendee['Amount Details']?.Currency || matchedTicket.currency,
         status: 'registered',
         source: 'konfhub_webhook',
         konfhubData: payload,
       });
+      console.log(`[Webhook] Registered ${email} for ${matchedTicket.name} (${matchedTicket.slug})`);
     }
 
     return res.json({ success: true });
