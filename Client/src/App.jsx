@@ -7,6 +7,7 @@ import Hero from './components/Hero'
 import WhatToExpect from './components/WhatToExpect'
 import Speakers from './components/Speakers'
 import Sponsors from './components/Sponsors'
+import DevelopedBy from './components/DevelopedBy'
 import FooterSection from './components/FooterSection'
 import LoadingScreen from './components/LoadingScreen'
 import BackgroundCircles from './components/BackgroundCircles'
@@ -17,6 +18,7 @@ const EventsPage = lazy(() => import('./components/EventsPage'))
 const AllSpeakersPage = lazy(() => import('./components/AllSpeakersPage'))
 const MyTicketsPage = lazy(() => import('./components/MyTicketsPage'))
 const TeamPage = lazy(() => import('./components/TeamPage'))
+const DevelopersPage = lazy(() => import('./components/DevelopersPage'))
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'))
 const TeamAdmin = lazy(() => import('./components/admin/TeamAdmin'))
 
@@ -46,6 +48,7 @@ const MainPage = ({ loading, onRegisterClick }) => (
     <WhatToExpect />
     <Speakers />
     <Sponsors />
+    <DevelopedBy />
   </main>
 )
 
@@ -84,7 +87,7 @@ const AppContent = () => {
   const isAdminRoute = location.pathname.startsWith('/admin')
 
   useEffect(() => {
-    const publicRoutes = ['/', '/tickets', '/events', '/speakers', '/team']
+    const publicRoutes = ['/', '/tickets', '/events', '/speakers', '/team', '/developers']
     const canonicalLink = document.querySelector('link[rel="canonical"]')
     if (canonicalLink && publicRoutes.includes(location.pathname)) {
       const path = location.pathname === '/' ? '/' : location.pathname
@@ -116,6 +119,7 @@ const AppContent = () => {
             <Route path="/speakers" element={<AllSpeakersPage />} />
             <Route path="/my-tickets" element={<MyTicketsPage />} />
             <Route path="/team" element={<TeamPage />} />
+            <Route path="/developers" element={<DevelopersPage />} />
             <Route path="/admin" element={<AdminDashboard />} />
           </Routes>
         </Suspense>
