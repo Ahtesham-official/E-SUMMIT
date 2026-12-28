@@ -77,6 +77,7 @@ const Navbar = ({ animate, onRegisterClick }) => {
     { label: 'Events', href: '/#what-to-expect' },
     { label: 'Speakers', href: '/speakers' },
     { label: 'Team', href: '/team' },
+    { label: 'Developers Team', href: '/developers' },
     { label: 'Partners', href: '/#partners' },
   ]
 
@@ -92,7 +93,7 @@ const Navbar = ({ animate, onRegisterClick }) => {
       style={{ opacity: 0 }}
     >
       {/* Logo */}
-      <Link to="/" className="flex items-center">
+      <Link to="/" className="flex items-center shrink-0">
         <img
           src={scrolled ? '/apple-touch-icon.png' : '/esummit27-logo.png'}
           alt="E-SUMMIT Logo"
@@ -104,7 +105,7 @@ const Navbar = ({ animate, onRegisterClick }) => {
       </Link>
 
       {/* Desktop Links */}
-      <div className="hidden md:flex items-center gap-6 lg:gap-8 navy font-[500] text-base">
+      <div className="hidden md:flex items-center gap-3.5 lg:gap-5 xl:gap-6 navy font-[500] text-sm lg:text-[15px]">
         {links.map(link => (
           link.href.startsWith('/') && !link.href.includes('#') ? (
             <Link
@@ -112,12 +113,12 @@ const Navbar = ({ animate, onRegisterClick }) => {
               to={link.href}
               onMouseEnter={link.href === '/team' ? prefetchTeam : undefined}
               onFocus={link.href === '/team' ? prefetchTeam : undefined}
-              className="hover:text-red-600 transition-colors"
+              className="hover:text-red-600 transition-colors whitespace-nowrap"
             >
               {link.label}
             </Link>
           ) : (
-            <a key={link.label} href={link.href} onClick={(e) => handleNavClick(e, link.href.replace('/', ''))} className="hover:text-red-600 transition-colors">
+            <a key={link.label} href={link.href} onClick={(e) => handleNavClick(e, link.href.replace('/', ''))} className="hover:text-red-600 transition-colors whitespace-nowrap">
               {link.label}
             </a>
           )
@@ -128,21 +129,21 @@ const Navbar = ({ animate, onRegisterClick }) => {
         <button
           id="navbar-register-btn"
           onClick={onRegisterClick}
-          className='redBg text-white px-5 py-2 rounded-lg font-bold hover:opacity-90 transition-opacity whitespace-nowrap'
+          className='redBg text-white px-4 lg:px-5 py-2 rounded-lg font-bold hover:opacity-90 transition-opacity whitespace-nowrap shrink-0'
         >
           Register Now &gt;
         </button>
 
         {/* Auth area */}
         {!isLoaded ? (
-          <div className="w-8 h-8 rounded-full bg-gray-200 animate-pulse" />
+          <div className="w-8 h-8 rounded-full bg-gray-200 animate-pulse shrink-0" />
         ) : isSignedIn ? (
           /* Signed-in user pill with dropdown */
-          <div className="relative" ref={dropRef}>
+          <div className="relative shrink-0" ref={dropRef}>
             <button
               id="navbar-user-btn"
               onClick={() => setUserDropOpen(!userDropOpen)}
-              className="flex items-center gap-2 bg-[#0E2044]/10 hover:bg-[#0E2044]/20 transition-colors px-3 py-1.5 rounded-full"
+              className="flex items-center gap-2 bg-[#0E2044]/10 hover:bg-[#0E2044]/20 transition-colors px-3 py-1.5 rounded-full whitespace-nowrap"
             >
               <div className="w-7 h-7 rounded-full navyBg text-white flex items-center justify-center text-xs font-bold shrink-0">
                 {avatarInitial}
@@ -195,7 +196,7 @@ const Navbar = ({ animate, onRegisterClick }) => {
           <button
             id="navbar-signin-btn"
             onClick={loginWithClerk}
-            className="flex items-center gap-2 border border-[#0E2044] text-[#0E2044] px-4 py-1.5 rounded-lg font-semibold text-sm hover:bg-[#0E2044] hover:text-white transition-all"
+            className="flex items-center gap-2 border border-[#0E2044] text-[#0E2044] px-3.5 lg:px-4 py-1.5 rounded-lg font-semibold text-sm hover:bg-[#0E2044] hover:text-white transition-all whitespace-nowrap shrink-0"
           >
             <LogIn className="w-4 h-4" />
             Sign In

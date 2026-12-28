@@ -171,3 +171,86 @@ body {
     margin-bottom: -27vh;
   }
 }
+
+/* Developed By dual-row marquee & profile card backdrop */
+@keyframes dev-marquee-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes dev-marquee-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.dev-marquee-track-left {
+  display: flex;
+  width: max-content;
+  animation: dev-marquee-left 34s linear infinite;
+  will-change: transform;
+}
+
+.dev-marquee-track-right {
+  display: flex;
+  width: max-content;
+  animation: dev-marquee-right 38s linear infinite;
+  will-change: transform;
+}
+
+.dev-marquee-viewport:hover .dev-marquee-track-left,
+.dev-marquee-viewport:hover .dev-marquee-track-right,
+.dev-marquee-viewport:focus-within .dev-marquee-track-left,
+.dev-marquee-viewport:focus-within .dev-marquee-track-right {
+  animation-play-state: paused;
+}
+
+.dev-marquee-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.85) 11%,
+    #000 18%,
+    #000 82%,
+    rgba(0, 0, 0, 0.85) 89%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.85) 11%,
+    #000 18%,
+    #000 82%,
+    rgba(0, 0, 0, 0.85) 89%,
+    transparent 100%
+  );
+}
+
+.dev-card-portrait-stage {
+  background:
+    radial-gradient(circle at 50% 88%, rgba(235, 198, 204, 0.42) 0%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(180deg, #ffffff 0%, #fcfafa 72%, #f7ebed 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dev-marquee-track-left,
+  .dev-marquee-track-right {
+    animation: none;
+    transform: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+  }
+
+  .dev-marquee-mask {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
