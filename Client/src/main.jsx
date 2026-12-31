@@ -14,6 +14,31 @@ createRoot(document.getElementById('root')).render(
       clerkJSUrl="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@latest/dist/clerk.browser.js"
       afterSignOutUrl="/"
       allowedRedirectOrigins={['https://tcetesummit27.in', 'https://www.tcetesummit27.in']}
+      localization={{
+        signIn: {
+          start: {
+            subtitle: 'TCET students: Continue with Google using your @tcetmumbai.in G-Suite ID for a free pass.',
+          },
+        },
+        signUp: {
+          start: {
+            subtitle: 'TCET students: Continue with Google using your @tcetmumbai.in G-Suite ID for a free pass.',
+          },
+        },
+      }}
+      appearance={{
+        elements: {
+          headerSubtitle: {
+            backgroundColor: '#FEF3C7',
+            color: '#92400E',
+            border: '1px solid #F59E0B',
+            borderRadius: '0.5rem',
+            padding: '0.5rem 0.75rem',
+            marginTop: '0.5rem',
+            fontWeight: 600,
+          },
+        },
+      }}
     >
       <BrowserRouter>
         <App />
