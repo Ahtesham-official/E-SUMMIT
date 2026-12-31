@@ -1208,12 +1208,65 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
       }
     }
 
-    // 6. Resolve KonfHub Numeric Ticket ID
-    let numericTicketId = extractNumericTicketId(ticketConfig.konfhubTicketId);
-    if (!numericTicketId && ticketConfig.eligibility.tcetOnly) {
-      numericTicketId = KONFHUB_TCET_TICKET_ID;
+    // 6a. TCET Free Pass: MongoDB only (never call KonfHub for check or booking)
+    if (ticketConfig.eligibility.tcetOnly) {
+      const normalizedEmail = email.toLowerCase().trim();
+      const existingUser = isDBConnected()
+        ? await User.findOne({ email: normalizedEmail }).select('passStatus registeredPassSlug orderId').lean()
+        : null;
+
+      if (existingUser && existingUser.passStatus === 'registered' && existingUser.registeredPassSlug === ticketConfig.slug) {
+        return res.status(200).json({
+          success: true,
+          alreadyRegistered: true,
+          message: `You are already registered with the ${ticketConfig.name}!`,
+        });
+      }
+
+      const tcetNumericId = extractNumericTicketId(ticketConfig.konfhubTicketId) || KONFHUB_TCET_TICKET_ID || '';
+      const orderId = 'ORD-' + crypto.randomBytes(6).toString('hex').toUpperCase();
+      const orderRecord = {
+        orderId,
+        userId: clerkUser.id,
+        userEmail: email,
+        userName: name,
+        ticketSlug: ticketConfig.slug,
+        ticketName: ticketConfig.name,
+        price: 0,
+        currency: ticketConfig.currency,
+        status: 'confirmed',
+        konfhubTicketId: tcetNumericId,
+        createdAt: new Date().toISOString()
+      };
+
+      ordersStore.set(orderId, orderRecord);
+      if (idempotencyKey) {
+        idempotencyStore.set(idempotencyKey, orderId);
+      }
+
+      await upsertPassRegistration({
+        userId: clerkUser.id,
+        userEmail: email,
+        userName: name,
+        ticketSlug: ticketConfig.slug,
+        ticketName: ticketConfig.name,
+        konfhubTicketId: tcetNumericId,
+        price: 0,
+        currency: ticketConfig.currency,
+        orderId,
+        status: 'registered',
+        source: 'mongo_tcet_free',
+      });
+
+      return res.status(201).json({
+        success: true,
+        order: orderRecord,
+        message: `Successfully booked ${ticketConfig.name}!`
+      });
     }
 
+    // 6. Resolve KonfHub Numeric Ticket ID
+    const numericTicketId = extractNumericTicketId(ticketConfig.konfhubTicketId);
     if (!numericTicketId) {
       return res.status(500).json({
         success: false,
@@ -1248,7 +1301,7 @@ app.post('/api/orders', orderLimiter, async (req, res) => {
     // 8. Generate Order Record
     const orderId = 'ORD-' + crypto.randomBytes(6).toString('hex').toUpperCase();
 
-    // 9. Invoke KonfHub registration/booking flow
+    // 9. Invoke KonfHub registration/booking flow for non-TCET passes
     let konfhubResult;
     try {
       konfhubResult = await captureKonfHubTicket(name, email, numericTicketId);
@@ -1461,74 +1514,34 @@ app.post('/api/registrations', orderLimiter, async (req, res) => {
       });
     }
 
-    const { alreadyRegistered, data: existingData } = await checkExistingKonfHubRegistration(email, KONFHUB_TCET_TICKET_ID);
-    if (alreadyRegistered) {
-      await upsertPassRegistration({
-        userId: clerkUser.id,
-        userEmail: email,
-        userName: name,
-        ticketSlug: 'tcet-student-pass',
-        ticketName: 'TCET Student Pass',
-        konfhubTicketId: KONFHUB_TCET_TICKET_ID,
-        price: 0,
-        currency: 'INR',
-        status: 'registered',
-        source: 'legacy_registration',
-        konfhubData: existingData,
-      });
+    // TCET Free Pass: check and log in MongoDB only (skip KonfHub)
+    const normalizedEmail = email.toLowerCase().trim();
+    const existingUser = isDBConnected()
+      ? await User.findOne({ email: normalizedEmail }).select('passStatus registeredPassSlug').lean()
+      : null;
+
+    if (existingUser && existingUser.passStatus === 'registered' && existingUser.registeredPassSlug === 'tcet-student-pass') {
       return res.status(200).json({
         success: true,
         isTCET: true,
         alreadyRegistered: true,
         message: 'You are already registered with a TCET free pass!',
-        registrationData: existingData
       });
     }
 
-    let konfhubResult;
-    try {
-      konfhubResult = await captureKonfHubTicket(name, email, KONFHUB_TCET_TICKET_ID);
-    } catch (konfErr) {
-      if (konfErr.status === 409 || (konfErr.message && konfErr.message.toLowerCase().includes('already'))) {
-        await upsertPassRegistration({
-          userId: clerkUser.id,
-          userEmail: email,
-          userName: name,
-          ticketSlug: 'tcet-student-pass',
-          ticketName: 'TCET Student Pass',
-          konfhubTicketId: KONFHUB_TCET_TICKET_ID,
-          price: 0,
-          currency: 'INR',
-          status: 'registered',
-          source: 'legacy_registration',
-          konfhubData: konfErr.konfhubData,
-        });
-        return res.status(200).json({
-          success: true,
-          isTCET: true,
-          alreadyRegistered: true,
-          message: 'You are already registered with a TCET free pass!',
-          registrationData: konfErr.konfhubData
-        });
-      }
-      return res.status(502).json({
-        success: false,
-        message: 'KonfHub registration failed: ' + konfErr.message
-      });
-    }
-
+    const tcetOrderId = 'ORD-' + crypto.randomBytes(6).toString('hex').toUpperCase();
     await upsertPassRegistration({
       userId: clerkUser.id,
       userEmail: email,
       userName: name,
       ticketSlug: 'tcet-student-pass',
       ticketName: 'TCET Student Pass',
-      konfhubTicketId: KONFHUB_TCET_TICKET_ID,
+      konfhubTicketId: KONFHUB_TCET_TICKET_ID || '',
       price: 0,
       currency: 'INR',
+      orderId: tcetOrderId,
       status: 'registered',
-      source: 'legacy_registration',
-      konfhubData: konfhubResult,
+      source: 'mongo_tcet_free',
     });
 
     return res.status(201).json({
@@ -1536,7 +1549,6 @@ app.post('/api/registrations', orderLimiter, async (req, res) => {
       isTCET: true,
       alreadyRegistered: false,
       message: "Successfully registered for E-Summit '27 with your TCET free pass!",
-      registrationData: konfhubResult
     });
 
   } catch (err) {
