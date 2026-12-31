@@ -6,45 +6,45 @@ const FEATURED_SPEAKERS = [
   {
     id: 1,
     number: '01',
-    name: 'Dr. Prasad Ramanathan',
-    subtitle: 'CEO (Additional Charge) & CTO, TIH-IoT, IIT Bombay',
-    track: 'Panel 02 · Day 02 · 2:00 PM',
-    sessionHint: 'Panel Discussion 02 — Startup Ecosystem',
-    bio: 'Technology and AI/automation leader with 32+ years of industrial experience, currently serving as CEO (additional charge) / Interim CEO & CTO at TIH-IoT, IIT Bombay.',
-    image: '/Speakers/DRPRASAD.webp',
+    name: 'Dr. Ashutosh Khatawkar',
+    subtitle: 'Business Leader & Neuro-Marketing Expert',
+    track: 'Panel 01 · Day 01 · 12:00 PM',
+    sessionHint: 'Panel Discussion 01 — Business & Neuro-Marketing',
+    bio: 'Seasoned business leader and neuro-marketing expert with a track record of driving over ₹11,000 Crore in cumulative revenue across top real estate and infrastructure brands like Lodha Group and Bombay Realty.',
+    image: '/Speakers/AshutoshKhatawkar.webp',
     featured: true,
   },
   {
     id: 2,
     number: '02',
-    name: 'Chirag Thakker',
+    name: 'Mr. Chirag Thakker',
     subtitle: 'Alpha Seed Venture Office',
     track: 'Panel 01 · Day 01 · 12:00 PM',
     sessionHint: 'Panel Discussion 01 — Startup Ecosystem',
-    bio: 'Former HR and talent operator turned entrepreneur and early-stage capital facilitator, leading Alpha Seed Venture Office and fostering startup communities in Navi Mumbai/Mumbai.',
+    bio: 'Former HR and talent operator turned entrepreneur and early-stage capital facilitator, leading Alpha Seed Venture Office and fostering startup communities in Navi Mumbai and Mumbai.',
     image: '/Speakers/CHIRAGTHAKKER.webp',
     featured: true,
   },
   {
     id: 3,
     number: '03',
-    name: 'Nitin D. Pawar',
-    subtitle: 'Entrepreneur (Ex Jio, StarTV, D2h)',
+    name: 'Mr. Kunal Saraf',
+    subtitle: 'Strategic Financial Advisor, VRI Group',
     track: 'Panel 01 · Day 01 · 12:00 PM',
-    sessionHint: 'Panel Discussion 01 — Media & OTT Strategy',
-    bio: 'Media, entertainment, and OTT strategist—formerly Senior VP of Content Acquisition & Strategy at Jio—now associated with digital financial news and OTT initiatives under Regroup Network.',
-    image: '/Speakers/NITINPAWAR.webp',
+    sessionHint: 'Panel Discussion 01 — Wealth & Investments',
+    bio: 'Engineering professional turned strategic financial advisor at VRI Group, guiding businesses, HNIs, and UHNIs on wealth creation and multi-asset investments using deep operational insights.',
+    image: '/Speakers/KunalSaraf.webp',
     featured: true,
   },
   {
     id: 4,
     number: '04',
-    name: 'Ajinkya Kurdukar',
-    subtitle: 'Counsel at High Court, Bombay',
-    track: 'Panel 01 · Day 01 · 12:00 PM',
-    sessionHint: 'Panel Discussion 01 — Law & Emerging Tech',
-    bio: 'Advocate, counsel, and founder of Kurdukar & Co. Advocates, practicing before the Bombay High Court, NCLT, and SAT across corporate law, insolvency, arbitration, and emerging tech.',
-    image: '/Speakers/AJINKYA.webp',
+    name: 'Dr. Prasad Ramanathan',
+    subtitle: 'CEO (Additional Charge) & CTO, TIH-IoT, IIT Bombay',
+    track: 'Panel 02 · Day 02 · 2:00 PM',
+    sessionHint: 'Panel Discussion 02 — Startup Ecosystem',
+    bio: 'Technology and AI/automation leader with 32+ years of industrial experience, currently serving as CEO (additional charge) / Interim CEO & CTO at TIH-IoT, IIT Bombay.',
+    image: '/Speakers/DRPRASAD.webp',
     featured: true,
   },
 ];
@@ -114,7 +114,7 @@ const Speakers = () => {
               className="font-display text-[48px] sm:text-[64px] md:text-[74px] font-bold uppercase leading-[0.98] tracking-[-0.01em]"
             >
               <span className="text-[#0E2044]">OUR </span>
-              <span className="text-[#C0202A]">SPEAKERS</span>
+              <span className="text-[#C0202A]">SPEAKER/INVESTOR/MENTOR</span>
             </h2>
 
             <Link

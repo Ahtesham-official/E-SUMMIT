@@ -108,6 +108,19 @@ const Hero = ({ animate, onRegisterClick }) => {
           <p className="mt-3 max-w-[330px] text-[15px] leading-[1.45] text-[#4A5568] font-normal">
             A platform where ideas spark, people connect and impact drives the future.
           </p>
+
+          <div className="mt-3 flex items-center gap-3">
+            <div className="inline-flex items-center rounded-full bg-white/75 border border-[#0E2044]/10 px-3.5 py-1.5 shadow-xs">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0E2044]/80">
+                Event Coordinated by
+              </span>
+            </div>
+            <img
+              src="/Sponsors/startappguru.png"
+              alt="StartApp Guru"
+              className="h-52 w-auto object-contain"
+            />
+          </div>
         </div>
 
         {/* Curvy Moving Gray Banner: PEOPLE ✦ IMPACT ✦ IDEAS */}
@@ -294,6 +307,19 @@ const Hero = ({ animate, onRegisterClick }) => {
             >
               EXPLORE &amp; REGISTER -&gt;
             </button>
+          </div>
+
+          <div className="mt-5 flex items-center gap-4">
+            <div className="inline-flex items-center rounded-full bg-white/75 border border-[#0E2044]/10 px-4 py-2 shadow-xs">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-[#0E2044]/80">
+                Event Coordinated by
+              </span>
+            </div>
+            <img
+              src="/Sponsors/startappguru.png"
+              alt="StartApp Guru"
+              className="h-52 w-auto object-contain"
+            />
           </div>
         </div>
       </section>
