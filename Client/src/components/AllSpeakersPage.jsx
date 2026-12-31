@@ -6,47 +6,57 @@ const ALL_SPEAKERS = [
   {
     id: 1,
     number: '01',
-    name: 'TBA',
-    subtitle: 'To Be Announced',
-    track: 'Keynote · Reveal Soon',
-    sessionHint: 'Opening Keynote on Deep-Tech & Venture Building',
+    name: 'Dr. Prasad Ramanathan',
+    subtitle: 'CEO (Additional Charge) & CTO, TIH-IoT, IIT Bombay',
+    track: 'Panel 02 · Day 02 · 2:00 PM',
+    sessionHint: 'Panel Discussion 02 — Startup Ecosystem',
+    bio: 'Technology and AI/automation leader with 32+ years of industrial experience, currently serving as CEO (additional charge) / Interim CEO & CTO at TIH-IoT, IIT Bombay.',
+    image: '/Speakers/DRPRASAD.webp',
     featured: true,
   },
   {
     id: 2,
     number: '02',
-    name: 'TBA',
-    subtitle: 'To Be Announced',
-    track: 'Venture Capital · Reveal Soon',
-    sessionHint: 'Fireside Chat on Early-Stage Fundraising & Scale',
+    name: 'Chirag Thakker',
+    subtitle: 'Alpha Seed Venture Office',
+    track: 'Panel 01 · Day 01 · 12:00 PM',
+    sessionHint: 'Panel Discussion 01 — Startup Ecosystem',
+    bio: 'Former HR and talent operator turned entrepreneur and early-stage capital facilitator, leading Alpha Seed Venture Office and fostering startup communities in Navi Mumbai/Mumbai.',
+    image: '/Speakers/CHIRAGTHAKKER.webp',
     featured: true,
   },
   {
     id: 3,
     number: '03',
-    name: 'TBA',
-    subtitle: 'To Be Announced',
-    track: 'Product & AI · Reveal Soon',
-    sessionHint: 'Building Category-Defining AI Products from Campus',
+    name: 'Nitin D. Pawar',
+    subtitle: 'Entrepreneur (Ex Jio, StarTV, D2h)',
+    track: 'Panel 01 · Day 01 · 12:00 PM',
+    sessionHint: 'Panel Discussion 01 — Media & OTT Strategy',
+    bio: 'Media, entertainment, and OTT strategist—formerly Senior VP of Content Acquisition & Strategy at Jio—now associated with digital financial news and OTT initiatives under Regroup Network.',
+    image: '/Speakers/NITINPAWAR.webp',
     featured: true,
   },
   {
     id: 4,
     number: '04',
-    name: 'TBA',
-    subtitle: 'To Be Announced',
-    track: 'Growth & Media · Reveal Soon',
-    sessionHint: 'Zero-to-One Distribution & Founder Storytelling',
+    name: 'Ajinkya Kurdukar',
+    subtitle: 'Counsel at High Court, Bombay',
+    track: 'Panel 01 · Day 01 · 12:00 PM',
+    sessionHint: 'Panel Discussion 01 — Law & Emerging Tech',
+    bio: 'Advocate, counsel, and founder of Kurdukar & Co. Advocates, practicing before the Bombay High Court, NCLT, and SAT across corporate law, insolvency, arbitration, and emerging tech.',
+    image: '/Speakers/AJINKYA.webp',
     featured: true,
   },
   {
     id: 5,
     number: '05',
-    name: 'TBA',
-    subtitle: 'To Be Announced',
-    track: 'Reveal soon',
-    sessionHint: 'Founder Panel · Consumer Brands & D2C Playbook',
-    featured: false,
+    name: 'Mridul Toolsidass',
+    subtitle: 'Filmmaker & Founder, Reelies',
+    track: 'Featured Speaker · E-Summit ’27',
+    sessionHint: 'Entrepreneurship, Storytelling & Microdrama',
+    bio: 'National Award-winning filmmaker, writer, director (known for Toolsidas Junior), and entrepreneur behind the mobile-first microdrama platform Reelies.',
+    image: '/Speakers/MRIDUL.webp',
+    featured: true,
   },
   {
     id: 6,
@@ -74,6 +84,30 @@ const ALL_SPEAKERS = [
     track: 'Reveal soon',
     sessionHint: 'Closing Fireside · From Idea to IPO',
     featured: false,
+  },
+];
+
+const SCHEDULE_DAYS = [
+  {
+    day: 'DAY 01',
+    date: '21 JANUARY 2027',
+    items: [
+      { time: '10:00 AM', title: 'Inauguration', detail: 'Thakur Deemed to be University Auditorium' },
+      { time: '12:00 PM', title: 'Panel Discussion 01', detail: 'Expert conversation' },
+      { time: '1:00–2:00 PM', title: 'Lunch', detail: 'Networking break' },
+      { time: '2:00–5:30 PM', title: 'Event sessions', detail: 'Competitions, showcases and summit experiences' },
+      { time: '5:30 PM', title: 'High Tea', detail: 'Day 01 concludes' },
+    ],
+  },
+  {
+    day: 'DAY 02',
+    date: '22 JANUARY 2027',
+    items: [
+      { time: '9:30 AM–12:30 PM', title: 'Event sessions', detail: 'Competitions, showcases and summit experiences' },
+      { time: '12:30–1:30 PM', title: 'Lunch', detail: 'Networking break' },
+      { time: '2:00 PM', title: 'Panel Discussion 02', detail: 'Expert conversation' },
+      { time: 'Following the panel', title: 'Valedictory', detail: 'Closing ceremony' },
+    ],
   },
 ];
 
@@ -205,26 +239,36 @@ const AllSpeakersPage = () => {
                         {speaker.number}
                       </span>
 
-                      {/* Geometric Silhouette SVG */}
-                      <svg
-                        viewBox="0 0 200 185"
-                        fill="none"
-                        aria-hidden="true"
-                        className="w-full h-full transform transition-transform duration-500 ease-out group-hover:scale-105 group-hover:-translate-y-0.5"
-                      >
-                        <circle
-                          cx="100"
-                          cy="68"
-                          r="26"
-                          fill={speaker.featured ? '#E6E5E8' : '#D5D6DA'}
-                          className="transition-colors duration-300 group-hover:fill-[#F4F3F6]"
+                      {/* Speaker Photo or Geometric Silhouette SVG */}
+                      {speaker.image ? (
+                        <img
+                          src={speaker.image}
+                          alt={speaker.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover object-top transform transition-transform duration-500 ease-out group-hover:scale-105"
                         />
-                        <path
-                          d="M36 185C36 142 64.6 108 100 108C135.4 108 164 142 164 185H36Z"
-                          fill={speaker.featured ? '#E6E5E8' : '#D5D6DA'}
-                          className="transition-colors duration-300 group-hover:fill-[#F4F3F6]"
-                        />
-                      </svg>
+                      ) : (
+                        <svg
+                          viewBox="0 0 200 185"
+                          fill="none"
+                          aria-hidden="true"
+                          className="w-full h-full transform transition-transform duration-500 ease-out group-hover:scale-105 group-hover:-translate-y-0.5"
+                        >
+                          <circle
+                            cx="100"
+                            cy="68"
+                            r="26"
+                            fill={speaker.featured ? '#E6E5E8' : '#D5D6DA'}
+                            className="transition-colors duration-300 group-hover:fill-[#F4F3F6]"
+                          />
+                          <path
+                            d="M36 185C36 142 64.6 108 100 108C135.4 108 164 142 164 185H36Z"
+                            fill={speaker.featured ? '#E6E5E8' : '#D5D6DA'}
+                            className="transition-colors duration-300 group-hover:fill-[#F4F3F6]"
+                          />
+                        </svg>
+                      )}
                     </div>
 
                     {/* Accent Divider */}
@@ -266,6 +310,45 @@ const AllSpeakersPage = () => {
           })}
         </div>
 
+        {/* Event & Speaker Schedule */}
+        <div className="mt-14 sm:mt-20 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+          {SCHEDULE_DAYS.map((block) => (
+            <div
+              key={block.day}
+              className="rounded-2xl bg-white/75 backdrop-blur-sm border border-[#0E2044]/10 p-6 sm:p-8 shadow-sm"
+            >
+              <div className="flex items-baseline justify-between gap-4 pb-4 border-b border-[#0E2044]/10">
+                <h3 className="font-display font-extrabold text-2xl sm:text-3xl tracking-wide text-[#C0202A]">
+                  {block.day}
+                </h3>
+                <span className="text-xs font-bold tracking-[0.16em] uppercase text-[#0E2044]">
+                  {block.date}
+                </span>
+              </div>
+
+              <div className="mt-5 space-y-5">
+                {block.items.map((item) => (
+                  <div key={`${block.day}-${item.time}`} className="relative pl-5 border-l-2 border-[#0E2044]/15">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[6px] top-1 w-2.5 h-2.5 rounded-full bg-[#C0202A]"
+                    />
+                    <p className="text-xs font-bold tracking-wider uppercase text-[#C0202A]">
+                      {item.time}
+                    </p>
+                    <p className="mt-0.5 text-sm sm:text-base font-bold text-[#0E2044]">
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-[#363A4E]">
+                      {item.detail}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
         {/* Bottom Notice & Register CTA */}
         <div className="mt-12 sm:mt-16 flex flex-col items-center text-center">
           <p className="text-xs sm:text-sm font-medium text-[#363A4E]">
@@ -305,14 +388,19 @@ const AllSpeakersPage = () => {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C0202A] tabular-nums">
-                    SPEAKER {selectedSpeaker.number} · TBA
+                    SPEAKER {selectedSpeaker.number} {selectedSpeaker.name === 'TBA' ? '· TBA' : ''}
                   </span>
                   <h3
                     id="all-speaker-modal-title"
                     className="mt-1 font-display font-extrabold text-2xl sm:text-3xl uppercase text-[#0E2044]"
                   >
-                    To Be Announced
+                    {selectedSpeaker.name === 'TBA' ? 'To Be Announced' : selectedSpeaker.name}
                   </h3>
+                  {selectedSpeaker.name !== 'TBA' && (
+                    <p className="mt-0.5 text-xs font-medium text-[#363A4E]">
+                      {selectedSpeaker.subtitle}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -324,6 +412,16 @@ const AllSpeakersPage = () => {
                 </button>
               </div>
 
+              {selectedSpeaker.image && (
+                <div className="mt-4 h-52 w-full rounded-xl overflow-hidden bg-[#FAF2F3] border border-[#0E2044]/10 flex items-start justify-center p-2">
+                  <img
+                    src={selectedSpeaker.image}
+                    alt={selectedSpeaker.name}
+                    className="h-full w-auto max-w-full object-contain object-top -mt-1"
+                  />
+                </div>
+              )}
+
               <div className="mt-4 p-4 rounded-xl bg-[#FAF2F3] border border-[#0E2044]/10">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#C0202A]">
                   {selectedSpeaker.track}
@@ -332,7 +430,8 @@ const AllSpeakersPage = () => {
                   {selectedSpeaker.sessionHint}
                 </p>
                 <p className="mt-1.5 text-xs text-gray-600 leading-relaxed">
-                  Stay tuned—this speaker profile for E-Summit &apos;27 will be revealed shortly.
+                  {selectedSpeaker.bio ||
+                    "Stay tuned—this speaker profile for E-Summit '27 will be revealed shortly."}
                 </p>
               </div>
 

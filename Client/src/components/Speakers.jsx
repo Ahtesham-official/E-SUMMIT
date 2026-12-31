@@ -6,37 +6,45 @@ const FEATURED_SPEAKERS = [
   {
     id: 1,
     number: '01',
-    name: 'TBA',
-    subtitle: 'To Be Announced',
-    track: 'Keynote · Reveal Soon',
-    sessionHint: 'Opening Keynote on Deep-Tech & Venture Building',
+    name: 'Dr. Prasad Ramanathan',
+    subtitle: 'CEO (Additional Charge) & CTO, TIH-IoT, IIT Bombay',
+    track: 'Panel 02 · Day 02 · 2:00 PM',
+    sessionHint: 'Panel Discussion 02 — Startup Ecosystem',
+    bio: 'Technology and AI/automation leader with 32+ years of industrial experience, currently serving as CEO (additional charge) / Interim CEO & CTO at TIH-IoT, IIT Bombay.',
+    image: '/Speakers/DRPRASAD.webp',
     featured: true,
   },
   {
     id: 2,
     number: '02',
-    name: 'TBA',
-    subtitle: 'To Be Announced',
-    track: 'Venture Capital · Reveal Soon',
-    sessionHint: 'Fireside Chat on Early-Stage Fundraising & Scale',
+    name: 'Chirag Thakker',
+    subtitle: 'Alpha Seed Venture Office',
+    track: 'Panel 01 · Day 01 · 12:00 PM',
+    sessionHint: 'Panel Discussion 01 — Startup Ecosystem',
+    bio: 'Former HR and talent operator turned entrepreneur and early-stage capital facilitator, leading Alpha Seed Venture Office and fostering startup communities in Navi Mumbai/Mumbai.',
+    image: '/Speakers/CHIRAGTHAKKER.webp',
     featured: true,
   },
   {
     id: 3,
     number: '03',
-    name: 'TBA',
-    subtitle: 'To Be Announced',
-    track: 'Product & AI · Reveal Soon',
-    sessionHint: 'Building Category-Defining AI Products from Campus',
+    name: 'Nitin D. Pawar',
+    subtitle: 'Entrepreneur (Ex Jio, StarTV, D2h)',
+    track: 'Panel 01 · Day 01 · 12:00 PM',
+    sessionHint: 'Panel Discussion 01 — Media & OTT Strategy',
+    bio: 'Media, entertainment, and OTT strategist—formerly Senior VP of Content Acquisition & Strategy at Jio—now associated with digital financial news and OTT initiatives under Regroup Network.',
+    image: '/Speakers/NITINPAWAR.webp',
     featured: true,
   },
   {
     id: 4,
     number: '04',
-    name: 'TBA',
-    subtitle: 'To Be Announced',
-    track: 'Growth & Media · Reveal Soon',
-    sessionHint: 'Zero-to-One Distribution & Founder Storytelling',
+    name: 'Ajinkya Kurdukar',
+    subtitle: 'Counsel at High Court, Bombay',
+    track: 'Panel 01 · Day 01 · 12:00 PM',
+    sessionHint: 'Panel Discussion 01 — Law & Emerging Tech',
+    bio: 'Advocate, counsel, and founder of Kurdukar & Co. Advocates, practicing before the Bombay High Court, NCLT, and SAT across corporate law, insolvency, arbitration, and emerging tech.',
+    image: '/Speakers/AJINKYA.webp',
     featured: true,
   },
 ];
@@ -153,26 +161,36 @@ const Speakers = () => {
                         {speaker.number}
                       </span>
 
-                      {/* Geometric Silhouette SVG */}
-                      <svg
-                        viewBox="0 0 200 185"
-                        fill="none"
-                        aria-hidden="true"
-                        className="w-full h-full transform transition-transform duration-500 ease-out group-hover:scale-105 group-hover:-translate-y-0.5"
-                      >
-                        <circle
-                          cx="100"
-                          cy="68"
-                          r="26"
-                          fill="#E6E5E8"
-                          className="transition-colors duration-300 group-hover:fill-[#F4F3F6]"
+                      {/* Speaker Photo */}
+                      {speaker.image ? (
+                        <img
+                          src={speaker.image}
+                          alt={speaker.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover object-top transform transition-transform duration-500 ease-out group-hover:scale-105"
                         />
-                        <path
-                          d="M36 185C36 142 64.6 108 100 108C135.4 108 164 142 164 185H36Z"
-                          fill="#E6E5E8"
-                          className="transition-colors duration-300 group-hover:fill-[#F4F3F6]"
-                        />
-                      </svg>
+                      ) : (
+                        <svg
+                          viewBox="0 0 200 185"
+                          fill="none"
+                          aria-hidden="true"
+                          className="w-full h-full transform transition-transform duration-500 ease-out group-hover:scale-105 group-hover:-translate-y-0.5"
+                        >
+                          <circle
+                            cx="100"
+                            cy="68"
+                            r="26"
+                            fill="#E6E5E8"
+                            className="transition-colors duration-300 group-hover:fill-[#F4F3F6]"
+                          />
+                          <path
+                            d="M36 185C36 142 64.6 108 100 108C135.4 108 164 142 164 185H36Z"
+                            fill="#E6E5E8"
+                            className="transition-colors duration-300 group-hover:fill-[#F4F3F6]"
+                          />
+                        </svg>
+                      )}
                     </div>
 
                     {/* Crimson Accent Divider */}
@@ -241,14 +259,17 @@ const Speakers = () => {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="text-xs font-semibold tracking-[0.2em] uppercase text-[#C0202A] tabular-nums">
-                    SPEAKER {selectedSpeaker.number} · TBA
+                    SPEAKER {selectedSpeaker.number}
                   </span>
                   <h3
                     id="speaker-modal-title"
                     className="mt-1 font-display font-extrabold text-2xl sm:text-3xl uppercase text-[#0E2044]"
                   >
-                    To Be Announced
+                    {selectedSpeaker.name}
                   </h3>
+                  <p className="mt-0.5 text-xs font-medium text-[#363A4E]">
+                    {selectedSpeaker.subtitle}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -260,6 +281,16 @@ const Speakers = () => {
                 </button>
               </div>
 
+              {selectedSpeaker.image && (
+                <div className="mt-4 h-52 w-full rounded-xl overflow-hidden bg-[#FAF2F3] border border-[#0E2044]/10 flex items-start justify-center p-2">
+                  <img
+                    src={selectedSpeaker.image}
+                    alt={selectedSpeaker.name}
+                    className="h-full w-auto max-w-full object-contain object-cover mt-1"
+                  />
+                </div>
+              )}
+
               <div className="mt-4 p-4 rounded-xl bg-[#FAF2F3] border border-[#0E2044]/10">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#C0202A]">
                   {selectedSpeaker.track}
@@ -268,7 +299,7 @@ const Speakers = () => {
                   {selectedSpeaker.sessionHint}
                 </p>
                 <p className="mt-1.5 text-xs text-gray-600 leading-relaxed">
-                  Our E-Summit &apos;27 speaker lineup is being unveiled soon. Grab your pass or view the full lineup directory.
+                  {selectedSpeaker.bio}
                 </p>
               </div>
 
