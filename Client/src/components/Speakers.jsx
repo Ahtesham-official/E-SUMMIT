@@ -131,18 +131,14 @@ const Speakers = () => {
         </div>
 
         {/* Responsive Staggered Grid (2 cols mobile, 4 cols desktop) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7 items-start">
-          {FEATURED_SPEAKERS.map((speaker, index) => {
-            const isEvenColumn = index % 2 === 1;
-            const floatClass = isEvenColumn ? 'esummit-float-even' : 'esummit-float-odd';
-            const phaseDelay = `${-(index * 0.65).toFixed(2)}s`;
-
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7 items-stretch">
+          {FEATURED_SPEAKERS.map((speaker) => {
             return (
               <div
                 key={speaker.id}
-                className={`esummit-float-wrapper ${isEvenColumn ? 'mt-6 sm:mt-8 lg:mt-10' : ''}`}
+                className="esummit-float-wrapper h-full"
               >
-                <div className={floatClass} style={{ animationDelay: phaseDelay }}>
+                <div className="esummit-float-odd h-full" style={{ animationDelay: '0s' }}>
                   <button
                     type="button"
                     onClick={() => setSelectedSpeaker(speaker)}

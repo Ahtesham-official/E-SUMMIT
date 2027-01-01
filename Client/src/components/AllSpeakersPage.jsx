@@ -90,6 +90,17 @@ const ALL_SPEAKERS = [
     image: '/Speakers/LokeshDave.webp',
     featured: true,
   },
+  {
+    id: 9,
+    number: '09',
+    name: 'Mr. Umesh Rathod',
+    subtitle: 'Educator, Mentor & Author',
+    track: 'Panel 02 · Day 02 · 2:00 PM',
+    sessionHint: 'Panel Discussion 02 — Innovation & Entrepreneurship',
+    bio: 'Educator, mentor, author of Startup Chanakya and IP to IPO, and corporate innovation catalyst who has worked with over 2,450 educational institutions to drive entrepreneurship, STEM education, and Industry–Academia–Government collaboration.',
+    image: '/Speakers/UMESHRATHOD.webp',
+    featured: true,
+  },
 ];
 
 const SCHEDULE_DAYS = [
@@ -201,19 +212,15 @@ const AllSpeakersPage = () => {
           </h1>
         </div>
 
-        {/* Full Responsive Staggered Grid (2 cols mobile, 4 cols desktop) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7 items-start">
-          {ALL_SPEAKERS.map((speaker, index) => {
-            const isEvenColumn = index % 2 === 1;
-            const floatClass = isEvenColumn ? 'esummit-all-float-even' : 'esummit-all-float-odd';
-            const phaseDelay = `${-(index * 0.65).toFixed(2)}s`;
-
+        {/* Full Responsive Grid (2 cols mobile, 4 cols desktop) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7 items-stretch">
+          {ALL_SPEAKERS.map((speaker) => {
             return (
               <div
                 key={speaker.id}
-                className={`esummit-all-float-wrapper ${isEvenColumn ? 'mt-6 sm:mt-8 lg:mt-10' : ''}`}
+                className="esummit-all-float-wrapper h-full"
               >
-                <div className={floatClass} style={{ animationDelay: phaseDelay }}>
+                <div className="esummit-all-float-odd h-full" style={{ animationDelay: '0s' }}>
                   <button
                     type="button"
                     onClick={() => setSelectedSpeaker(speaker)}

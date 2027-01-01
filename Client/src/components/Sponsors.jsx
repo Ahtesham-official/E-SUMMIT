@@ -464,6 +464,55 @@ const Sponsors = () => {
       </svg>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl">
+        {/* Our Partners Section */}
+        <div className="mb-14 sm:mb-20">
+          <div className="flex items-center gap-3.5">
+            <span className="h-[2.5px] w-8 bg-[#C0202A] shrink-0" aria-hidden="true" />
+            <span className="text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.22em] text-[#C0202A]">
+              04 / PARTNERS
+            </span>
+          </div>
+
+          <h2 className="mt-4 font-display text-[48px] sm:text-[64px] md:text-[74px] font-bold uppercase leading-[0.98] tracking-[-0.01em] text-balance">
+            <span className="text-[#0E2044]">OUR </span>
+            <span className="text-[#C0202A]">PARTNERS</span>
+          </h2>
+
+          <p className="mt-4 text-[16px] sm:text-[18px] font-normal leading-relaxed text-[#363A4E]">
+            Organizations supporting and collaborating with E-Summit &apos;27.
+          </p>
+
+          <div className="mt-8 sm:mt-10 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+            {[
+              { name: 'StartApp Guru', logo: '/Sponsors/startappguru.png' },
+              { name: 'Alpha Seed Funds', logo: '/Sponsors/AlphaSeed.webp' },
+              { name: 'Middha Ventures', logo: '/Sponsors/MIDDHA.webp' },
+              { name: 'VRI Group', logo: '/Sponsors/VRI.webp' },
+            ].map((partner) => (
+              <div
+                key={partner.name}
+                className="flex flex-col items-center justify-center rounded-2xl border border-[#0E2044]/15 bg-white/80 backdrop-blur-sm p-5 sm:p-6 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+              >
+                <div className="h-20 sm:h-24 w-full flex items-center justify-center mb-3">
+                  <img
+                    src={partner.logo}
+                    alt={partner.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="max-h-full max-w-full w-auto h-auto object-contain"
+                    className={`max-h-full max-w-full w-auto h-auto object-contain ${
+                      partner.name === 'StartApp Guru' ? 'scale-[2]' : ''
+                    }`}
+                  />
+                </div>
+                <p className="text-xs sm:text-sm font-bold text-[#0E2044] tracking-wide">
+                  {partner.name}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="max-w-2xl">
           <div className="flex items-center gap-3.5">
             <span className="h-[2.5px] w-8 bg-[#C0202A] shrink-0" aria-hidden="true" />

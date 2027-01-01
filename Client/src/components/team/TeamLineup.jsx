@@ -66,6 +66,7 @@ const getMemberImageClass = (name = '') => {
   if (n.includes('ayush pardeshi')) return 'scale-[1.12] origin-bottom'
   if (n.includes('om paranjape')) return 'scale-[1.12] origin-bottom'
   if (n.includes('aryan singh')) return 'scale-[1.12]  -translate-x-[10%] origin-bottom'
+  if (n.includes('siddhesh wagh')) return 'scale-x-[1.35] scale-y-[1.25] translate-y-[34%] origin-bottom'
   return ''
 }
 
@@ -77,7 +78,11 @@ const Figure = ({ m, index, total, state, slotRef, onMap, onFocus, onBlur, enabl
     transition: 'filter 500ms ease',
     animation: focused ? 'lineupPulse 2.2s ease-in-out 0.6s infinite alternate' : 'none',
   }
-  const fade = { WebkitMaskImage: FADE, maskImage: FADE }
+  const isSiddhesh = m.name?.toLowerCase().includes('siddhesh wagh')
+  const fade = {
+    WebkitMaskImage: isSiddhesh ? 'linear-gradient(to top, transparent 26%, #000 34%)' : FADE,
+    maskImage: isSiddhesh ? 'linear-gradient(to top, transparent 26%, #000 34%)' : FADE,
+  }
 
   return (
     <div

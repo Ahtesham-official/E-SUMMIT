@@ -48,6 +48,16 @@ export const TEAM_MEMBERS = [
     body: '/Core members/Rudransh.webp',
   },
   {
+    id: 'siddhesh-wagh-general-advisor',
+    tier: 'c',
+    name: 'SIDDHESH WAGH',
+    role: 'GENERAL ADVISOR',
+    email: '',
+    phone: '+91 70583 38686',
+    photo: '/Core members/Siddhesh.webp',
+    body: '/Core members/Siddhesh.webp',
+  },
+  {
     id: '3db3cf94-9858-47d1-8021-a9ac8e20b5f9',
     tier: 'd',
     name: 'OM Paranjape',
